@@ -25,8 +25,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 1668,
-      "sha256": "afdc549ad1c486a2ae1e18c0bcae2aa6de53627467c10f4b4976e4e430e2f258"
+      "bytes": 1819,
+      "sha256": "5d76c0a0d069236d06c5a26d6bc82362dfce241169872e242f2812af0b998d72"
     },
     {
       "path": "database/MARD_221色号主表_V1.0.csv",
@@ -250,8 +250,8 @@
     },
     {
       "path": "SKILL.md",
-      "bytes": 16839,
-      "sha256": "3f13170699e4b95f49c629d75d36e646056358174fa09b6aecc4b837e14ca421"
+      "bytes": 17240,
+      "sha256": "3dd2154149e0a2c37841c152d25d73acc5106139d1b36a528df59300f9fbeea4"
     },
     {
       "path": "tests/test_image_to_matrix.py",
@@ -295,8 +295,8 @@
     },
     {
       "path": "安装与调用说明.md",
-      "bytes": 3458,
-      "sha256": "f3cfb9cc33385d143a3e8375da409da9894ca8ef3907b51f0355b219770bfcda"
+      "bytes": 3608,
+      "sha256": "abf8925833e66f225d4657421ca3f04ddb29e07fb8784db64591001c80f1134c"
     }
   ]
 }
