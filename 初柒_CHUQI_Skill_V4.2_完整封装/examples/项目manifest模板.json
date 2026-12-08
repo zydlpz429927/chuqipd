@@ -1,0 +1,31 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "work_id": "CQ-XXXX",
+  "copyright": "原创设计 · 未经授权禁止转载、搬运及商用",
+  "watermark": "初柒原创",
+  "bead_size_mm": 5,
+  "grid": {
+    "rows": 52,
+    "cols": 52
+  },
+  "database": {
+    "name": "MARD_221色号主表_V1.0.csv",
+    "records": 221,
+    "hex_extracted": 220,
+    "H1_status": "待核对",
+    "physical_calibration": false
+  },
+  "matrix_version": "v1",
+  "deliverables": {
+    "approved_original_artwork": true,
+    "branded_original_artwork": true,
+    "pure_import_png": true,
+    "branded_grid_with_cell_codes": true,
+    "matrix_csv": true,
+    "matrix_json": true,
+    "statistics": true,
+    "materials_list": true,
+    "qa_report": true
+  }
+}
