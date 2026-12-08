@@ -29,7 +29,7 @@
     "qa_report": false,
     "design_record": false
   },
-  "skill_version": "4.3",
+  "skill_version": "4.4",
   "design_review": {
     "status": "not_run",
     "history_coverage": "not_assessed",

@@ -1,7 +1,7 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "skill_version": "4.3",
+  "skill_version": "4.4",
   "work_id": null,
   "is_demo": false,
   "user_request": null,
@@ -35,10 +35,22 @@
     }
   ],
   "references": [],
-  "history_review": {"status": "not_run", "records_available": null},
-  "web_review": {"status": "not_run", "queries": [], "access_limits": [], "reverse_image_search": "not_run"},
+  "history_review": {
+    "status": "not_run",
+    "records_available": null
+  },
+  "web_review": {
+    "status": "not_run",
+    "queries": [],
+    "access_limits": [],
+    "reverse_image_search": "not_run"
+  },
   "selected_candidate": null,
-  "original_image_approval": {"status": "not_requested", "image_path": null, "confirmed_at": null},
+  "original_image_approval": {
+    "status": "not_requested",
+    "image_path": null,
+    "confirmed_at": null
+  },
   "rights_basis": "not_assessed",
   "revision_log": []
 }
