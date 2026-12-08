@@ -1,0 +1,302 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "package_id": "CHUQI-SKILL-V4.3",
+  "version": "4.3",
+  "date": "2026-12-08",
+  "entrypoint": "SKILL.md",
+  "copyright": "未经授权禁止转载、搬运及商用",
+  "inventory_excludes": [
+    "manifest.json (self hash)",
+    "__pycache__/",
+    "*.pyc",
+    "*.pyo"
+  ],
+  "preserved_asset_files": 10,
+  "program_tests_passed": 19,
+  "actual_platform_image_regression": "not_run",
+  "web_image_reverse_search": "not_run",
+  "h1_status": "待核对",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 99,
+      "sha256": "fdc3947715d54a1423dd195c930936d98a4fdc32c2f4a64cc0e5efc76ce8c953"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 1668,
+      "sha256": "afdc549ad1c486a2ae1e18c0bcae2aa6de53627467c10f4b4976e4e430e2f258"
+    },
+    {
+      "path": "database/MARD_221色号主表_V1.0.csv",
+      "bytes": 41443,
+      "sha256": "5772ea38011436ccc9c5f011e80339bd3c6e0dd090f88cd68054e30f2b569fa7"
+    },
+    {
+      "path": "database/MARD_221色号数据库_V1.0.json",
+      "bytes": 162894,
+      "sha256": "2c85a60c927073c21ba74aabad6054403f8d147400ab2d0f8033fe9e1b7257ba"
+    },
+    {
+      "path": "database/README_使用说明.txt",
+      "bytes": 894,
+      "sha256": "728cac7a2c6730a7732938ed6617b219af071a54baa99dbbee6512c34c4bbd71"
+    },
+    {
+      "path": "database/README_初柒数据库来源与限制.md",
+      "bytes": 703,
+      "sha256": "0fbb66ddbf2bcda515dd9f9b342ee33e3a3b730cf8dfef819b6b37406f8d7690"
+    },
+    {
+      "path": "database/初柒_MARD221色标准数据库_V1.0.xlsx",
+      "bytes": 44782,
+      "sha256": "1c90cd46dd91485666aeae70cce2f263ca941c37c09f600e5eea0239d61e0bfb"
+    },
+    {
+      "path": "database/原始色卡来源_拼豆色卡(4).docx",
+      "bytes": 25811,
+      "sha256": "1618c79aaf78efbcf894f32c421cc4062176bfd4debb334afdb98efca0701504"
+    },
+    {
+      "path": "examples/历史设计索引模板.json",
+      "bytes": 268,
+      "sha256": "11faeba6d165e64c50a7177c70070e32aadd6ee835e508c165f610ef9ddd2b54"
+    },
+    {
+      "path": "examples/原创方案对照示例.json",
+      "bytes": 1651,
+      "sha256": "dec6bcc549c01652fccb1d0f80a6e3289c39e47ab54932c0bce407ae92b29aa9"
+    },
+    {
+      "path": "examples/原创设计档案模板.json",
+      "bytes": 1211,
+      "sha256": "6cb1a17fa8ed2c57cfb475a689fd4537f0643fcd89cd6044638b77a5b9c1b735"
+    },
+    {
+      "path": "examples/原创项目交付检查清单.md",
+      "bytes": 1223,
+      "sha256": "2aa8f1846bb14f241a42bccbf10452f851924932f4180790ab03c1c21d432a9e"
+    },
+    {
+      "path": "examples/标准任务输入模板.md",
+      "bytes": 897,
+      "sha256": "d8d50bdbad4ce7e5d2ebc77b0bd502c5719e694ff5dc4b6e19176d20b100f58e"
+    },
+    {
+      "path": "examples/项目manifest模板.json",
+      "bytes": 1229,
+      "sha256": "5b95aad0cbd7fe19d5a4cc72bf74a93865433ae287741d673dc79b05166d056c"
+    },
+    {
+      "path": "modules/image_to_bead_matrix.py",
+      "bytes": 5246,
+      "sha256": "20e88d6ffd4c59033e43190ba1f7544cded4ec90d289646a4d22e887a418c7f6"
+    },
+    {
+      "path": "modules/mard_color_matcher.py",
+      "bytes": 7098,
+      "sha256": "aadd971816ffa09e4f1197022cbda1f4395d46d4adf5e7b838cec8341e226db3"
+    },
+    {
+      "path": "modules/MARD数据库字典.md",
+      "bytes": 800,
+      "sha256": "6f7d5bcf2f9fd72c35c59d89f073e36a9c35a3aef044c2ff71c4c11a51641052"
+    },
+    {
+      "path": "modules/originality_guard.py",
+      "bytes": 11551,
+      "sha256": "95c5f5e4f7c35346003e0a0d23472625e0482e64d2f819d50ff3b3b39ec88e8b"
+    },
+    {
+      "path": "modules/V1.1_颜色匹配引擎研发记录.md",
+      "bytes": 1336,
+      "sha256": "aaa8afb8c09d61b7b419aa0a93efbf2d2ee7415bdb25c266ba8fafea590919cc"
+    },
+    {
+      "path": "modules/V1.2_自动化制图MVP研发记录.md",
+      "bytes": 985,
+      "sha256": "3ad0c7caaad2d9a3e0acaa676579a19146882803378047b77cedcc61f5485310"
+    },
+    {
+      "path": "modules/原创查重助手说明.md",
+      "bytes": 2543,
+      "sha256": "eaace1aa0084da3a7f1a50cf803cebb2115c37c5156a9844fc80767dc14be10b"
+    },
+    {
+      "path": "modules/模块说明.md",
+      "bytes": 1324,
+      "sha256": "fd0688425acfc297d77bafae86162170e774f5b4c171e72c721e8c686e95c6da"
+    },
+    {
+      "path": "modules/豆好拼适配测试协议_V1.0.md",
+      "bytes": 1199,
+      "sha256": "aba984f7a684c2165e557c99846eab3a7c840b58a02fb9af040777aedc7818ad"
+    },
+    {
+      "path": "prompts/01_用户图片分析与保护_重建版.md",
+      "bytes": 1167,
+      "sha256": "fa023a7de5eec49d19a15b0f96f770d5d66f5b49d0c17a5b12803c3ccfdfba3d"
+    },
+    {
+      "path": "prompts/02_低清图片预处理_重建版.md",
+      "bytes": 935,
+      "sha256": "0f41d62ba6d359e119c4a39627f11cfc1501b597ff53a9a4186829c34a4d7f60"
+    },
+    {
+      "path": "prompts/03_十二风格识别与推荐_重建版.md",
+      "bytes": 1569,
+      "sha256": "5be815327933e67bf6a6b83b35702026877dbcb19849273228cb59b1d72c7096"
+    },
+    {
+      "path": "prompts/04_无图原创定装图_重建版.md",
+      "bytes": 1788,
+      "sha256": "1a312bd6e836c2119f2533343bebdc0b431899e1625257d3d39a4ef909d55bc4"
+    },
+    {
+      "path": "prompts/05_风格化预览_重建版.md",
+      "bytes": 728,
+      "sha256": "09d116816c4497ba8b6891f7b5e422ca2b7dfd9a7f436e3c283e9bb87f8bd853"
+    },
+    {
+      "path": "prompts/06_像素化与网格化_重建版.md",
+      "bytes": 955,
+      "sha256": "da7af70942beff0e25e1fd054e3b27d0476ff561506ff21c9a313c22fa88bcb4"
+    },
+    {
+      "path": "prompts/07_MARD真实色卡匹配_重建版.md",
+      "bytes": 1162,
+      "sha256": "95291de63c0aafc74752417d86a6b06b1d2b426a3f176e7c0a8a7759ee3d4f1e"
+    },
+    {
+      "path": "prompts/08_豆好拼纯净导入图_重建版.md",
+      "bytes": 757,
+      "sha256": "4a3cd90b32b610c3503e781bc6a26f345e459b59b38b0971a3c950d1da5cd9e9"
+    },
+    {
+      "path": "prompts/09_初柒正式施工图_重建版.md",
+      "bytes": 868,
+      "sha256": "a473f8503c82b5d8de5a7ec33fd9b2e2d759e066e9afda0dc447e9d5d0be410d"
+    },
+    {
+      "path": "prompts/10_颜色编号矩阵生成_重建版.md",
+      "bytes": 893,
+      "sha256": "0b8219e0db8e7ef35d699eb433ff6036b4f0292db27d4a80db78d1769d24c27f"
+    },
+    {
+      "path": "prompts/11_显性页脚与水印_重建版.md",
+      "bytes": 766,
+      "sha256": "ee29a8d2872390ffa082a8cb008dda667b5ab382e0c9748d93de6cfc3b09b13a"
+    },
+    {
+      "path": "prompts/12_最终自检与返工_重建版.md",
+      "bytes": 1019,
+      "sha256": "a33db7f417afcd62bcf50cc036ac24d9cad8f746bbf26f74e05bb30e721483ec"
+    },
+    {
+      "path": "prompts/13_负面提示词_通用.md",
+      "bytes": 1259,
+      "sha256": "dc84ecf93926f02ea39aa380d5516cb74921fa0ca268602682a3ffc2c7b43e28"
+    },
+    {
+      "path": "prompts/14_豆包通用完整提示词_重建版.md",
+      "bytes": 2582,
+      "sha256": "22127c9e30718fdf15ee1d3037df8e9dda43068375628e58b31d3bad20a8b4c0"
+    },
+    {
+      "path": "prompts/15_即梦可灵等图像模型适配说明.md",
+      "bytes": 1235,
+      "sha256": "d82a046ddb2830fd022206cbc5c466688ea1e97e38d45ab161a071dfcb4b3292"
+    },
+    {
+      "path": "prompts/16_程序化图纸生产与矩阵导出.md",
+      "bytes": 674,
+      "sha256": "6855feb4f2fc5d9a524e983c447321f463af1834026a6b2afe71ffac7f7164f6"
+    },
+    {
+      "path": "prompts/17_原创方案分化与历史核对.md",
+      "bytes": 1358,
+      "sha256": "0258bf473c881e40cdaec505dde5a93114b28c41316d63f5b01131f47d4aac45"
+    },
+    {
+      "path": "prompts/README_提示词库说明.md",
+      "bytes": 725,
+      "sha256": "a96768aba94f51fd51ff2bbebad531cb1acb1ee19fc1c8bd955daca0bad5938e"
+    },
+    {
+      "path": "README.md",
+      "bytes": 879,
+      "sha256": "4acff8db2fd6ab2c3f3b867ccf820bb475afd172588c616c945b4ac6ffd73513"
+    },
+    {
+      "path": "references/design-methods.md",
+      "bytes": 3747,
+      "sha256": "b61c8244ba7659f226a69ec334be318d09e214be9a63f08cd102e3d210d61b43"
+    },
+    {
+      "path": "references/original-design-workflow.md",
+      "bytes": 5633,
+      "sha256": "723b0fb22a9a4222ca3ac06582ff3c4e167d570585ccb4668116ced469784138"
+    },
+    {
+      "path": "references/platform-adaptation.md",
+      "bytes": 3914,
+      "sha256": "d8047efbba7c5291bea98dc93187419d2d8b079c267a8310ab086baaf474f5d8"
+    },
+    {
+      "path": "references/research-2026-12-08.md",
+      "bytes": 8852,
+      "sha256": "848d198f13e2e1668b71efb4db47a944018e2cac71d583fbe122018d3a99b1ac"
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 16839,
+      "sha256": "3f13170699e4b95f49c629d75d36e646056358174fa09b6aecc4b837e14ca421"
+    },
+    {
+      "path": "tests/test_image_to_matrix.py",
+      "bytes": 1232,
+      "sha256": "ada9c48e57be2ac68e3251c96813d84eeb398cd453b13cb2f82053bfc9b65526"
+    },
+    {
+      "path": "tests/test_mard_color_matcher.py",
+      "bytes": 1448,
+      "sha256": "9eacf7b1ae8735d79ccbc798fb91c3443d16813837816b39af9cb3e941d7921c"
+    },
+    {
+      "path": "tests/test_originality_guard.py",
+      "bytes": 7450,
+      "sha256": "b2daaabcccd189ea589a7d14c60dff3cadcbfe916d6ebb8db79d48c2ee5cca7d"
+    },
+    {
+      "path": "tests/V4.2_原创原图与品牌交付验收.md",
+      "bytes": 1352,
+      "sha256": "adaf3866f5b3244c8e00ac4ba6c7b01b7d7ed3d2fbe832e67b02640b249277c1"
+    },
+    {
+      "path": "tests/V4.3_四平台行为验收.md",
+      "bytes": 3560,
+      "sha256": "390652139877288a6507b61dc2a6eefcce215b82df5f8a56da73f850c920103b"
+    },
+    {
+      "path": "tests/V4.3_方案标签检查示例.json",
+      "bytes": 2153,
+      "sha256": "4f903e0a09107c1981c39dc926865ccad834d91bedce7ca24329544709a18d3f"
+    },
+    {
+      "path": "tests/V4.3_验证记录_2026-12-08.md",
+      "bytes": 2033,
+      "sha256": "1712c08b8f31614aedb19582d75402ff0c569002a55ee5235af1223af8b92d19"
+    },
+    {
+      "path": "tests/验收测试集.md",
+      "bytes": 1520,
+      "sha256": "e8c3531869bbb38fb918946eab2b37006865e75117830d3188365cfeb691f040"
+    },
+    {
+      "path": "安装与调用说明.md",
+      "bytes": 3458,
+      "sha256": "f3cfb9cc33385d143a3e8375da409da9894ca8ef3907b51f0355b219770bfcda"
+    }
+  ]
+}

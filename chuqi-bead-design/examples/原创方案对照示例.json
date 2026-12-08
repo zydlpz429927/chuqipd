@@ -1,0 +1,53 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.3",
+  "work_id": "DEMO-ORIG-01",
+  "is_demo": true,
+  "stage": "plan",
+  "user_request": "我想做一只猫挂件",
+  "assumptions": ["小型挂件，尺寸和色数待选稿后确认"],
+  "min_structure_changes": 3,
+  "candidates": [
+    {
+      "id": "A",
+      "title": "伸懒腰的一刻",
+      "structure": {
+        "silhouette": "horizontal_extended_arch",
+        "action": "stretching_forward",
+        "viewpoint": "side",
+        "composition": "forward_weighted_horizontal",
+        "negative_space": "beneath_arching_back",
+        "shape_language": "continuous_large_flat_blocks"
+      },
+      "image_path": null
+    },
+    {
+      "id": "B",
+      "title": "蜷睡的呼吸",
+      "structure": {
+        "silhouette": "near_closed_ring",
+        "action": "curled_sleeping",
+        "viewpoint": "top",
+        "composition": "offset_ring",
+        "negative_space": "off_center_belly_opening",
+        "shape_language": "interlocking_geometric_blocks"
+      },
+      "image_path": null
+    },
+    {
+      "id": "C",
+      "title": "探出窗沿",
+      "structure": {
+        "silhouette": "vertical_staggered",
+        "action": "leaning_out_with_paws_on_sill",
+        "viewpoint": "front_three_quarter",
+        "composition": "asymmetric_frame_and_figure",
+        "negative_space": "beside_leaning_torso",
+        "shape_language": "stepped_hard_edge_shading"
+      },
+      "image_path": null
+    }
+  ],
+  "notes": "文字结构示例，不是已生成图像或完成项目；未做互联网查重。不得登记为用户真实作品历史。"
+}

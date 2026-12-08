@@ -1,0 +1,69 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.3",
+  "work_id": "DEMO-ORIG-01",
+  "stage": "plan",
+  "decision": "no_local_flags_manual_review_still_required",
+  "history_status": "not_provided",
+  "history_candidates_compared": 0,
+  "local_images_read": 0,
+  "web_reverse_search": "not_run",
+  "copyright_assessment": "not_performed",
+  "structure_comparisons": [
+    {
+      "left": "A",
+      "right": "B",
+      "scope": "current_batch",
+      "history_work_id": null,
+      "changed_label_dimensions": [
+        "silhouette",
+        "action",
+        "viewpoint",
+        "composition",
+        "negative_space",
+        "shape_language"
+      ],
+      "status": "labels_differ_manual_image_review_required"
+    },
+    {
+      "left": "A",
+      "right": "C",
+      "scope": "current_batch",
+      "history_work_id": null,
+      "changed_label_dimensions": [
+        "silhouette",
+        "action",
+        "viewpoint",
+        "composition",
+        "negative_space",
+        "shape_language"
+      ],
+      "status": "labels_differ_manual_image_review_required"
+    },
+    {
+      "left": "B",
+      "right": "C",
+      "scope": "current_batch",
+      "history_work_id": null,
+      "changed_label_dimensions": [
+        "silhouette",
+        "action",
+        "viewpoint",
+        "composition",
+        "negative_space",
+        "shape_language"
+      ],
+      "status": "labels_differ_manual_image_review_required"
+    }
+  ],
+  "image_comparisons": [],
+  "findings": [],
+  "limitations": [
+    "Only supplied records and local images were compared; no internet search or four-platform generation was performed.",
+    "Structural labels are not semantic or visual proof; renamed labels can evade this check.",
+    "Perceptual hashes and alpha IoU have false positives and false negatives; defaults are uncalibrated review thresholds.",
+    "Opaque images have no alpha silhouette analysis; tiny edits, crops and differing poses may evade visual checks.",
+    "No local flags is not an originality, exclusivity or copyright certificate."
+  ]
+}
