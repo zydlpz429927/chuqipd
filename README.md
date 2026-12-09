@@ -1,19 +1,21 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V4.5｜仓库按用户要求公开。
+账号117148516｜当前版本 V4.6｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V4.5 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V4.5 ZIP](初柒_CHUQI_拼豆全流程Skill_V4.5_完整封装.zip)
+- [V4.6 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V4.6 ZIP](初柒_CHUQI_拼豆全流程Skill_V4.6_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V4.5_验证记录_2026-12-09.md)
+- [验证记录](chuqi-bead-design/tests/V4.6_验证记录_2026-12-09.md)
 
-V4.5加入多作者方法学习与参考转译：阅读12位或组创作者的代表性公开资料，按本题用途选方法，排除来源的具体表达，再复核自己的实际图。范围与边界见 [本轮研究](chuqi-bead-design/references/research-2026-12-09.md)，执行见 [参考转译方法](chuqi-bead-design/references/multi-creator-learning.md)。未声称看完全部作品或认证原创。
+V4.6修复日常制作反复抓取网页的风险：默认用本地方法和附件，资料按阶段加载；本次明确要求搜索、看链接或专项核对时才联网。选定方向后先生成原图，完整档案在定稿时整理。没有做性能计时，不承诺固定速度。
+
+V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者的代表性公开资料，按本题用途选方法，排除来源的具体表达，再复核自己的实际图。范围与边界见 [本轮研究](chuqi-bead-design/references/research-2026-12-09.md)，执行见 [参考转译方法](chuqi-bead-design/references/multi-creator-learning.md)。未声称看完全部作品或认证原创。
 
 继承V4.4精简用户询问：只问影响下一步的问题，给直观选项与推荐，沿用已知信息，不倾倒专业设定或完整参数表。继承V4.3的不同结构方案、设计档案和本地重复风险检查；确认实际原图后才制图。
 
@@ -23,6 +25,6 @@ V4.5加入多作者方法学习与参考转译：阅读12位或组创作者的�
 
 - [V4.2完整目录](初柒_CHUQI_Skill_V4.2_完整封装/)
 
-历史源码目录保留；新任务以V4.5主入口为准。按用户要求，仓库当前文件中只保留最新版本的完整ZIP：新版上传并核验成功后，删除上一版ZIP，同时更新下载链接。历史版本通过Git提交记录追溯，不改写历史提交。
+历史源码目录保留；新任务以V4.6主入口为准。按用户要求，仓库当前文件中只保留最新版本的完整ZIP：新版上传并核验成功后，删除上一版ZIP，同时更新下载链接。历史版本通过Git提交记录追溯，不改写历史提交。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。
