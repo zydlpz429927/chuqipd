@@ -29,7 +29,7 @@
     "qa_report": false,
     "design_record": false
   },
-  "skill_version": "4.6",
+  "skill_version": "4.7",
   "design_review": {
     "status": "not_run",
     "history_coverage": "not_assessed",
@@ -39,5 +39,11 @@
     "original_image_approval": "not_requested"
   },
   "template_note": "所有交付/验证初始均未完成，按实际文件与证据更新；不是已完成项目。",
-  "execution_mode": "local_default"
+  "execution_mode": "local_default",
+  "detail_fidelity": {
+    "status": "not_reviewed",
+    "source_image": null,
+    "final_matrix_sha256": null,
+    "review_record": null
+  }
 }

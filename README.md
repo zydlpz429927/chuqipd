@@ -1,19 +1,21 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V4.6｜仓库按用户要求公开。
+账号117148516｜当前版本 V4.7｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V4.6 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V4.6 ZIP](初柒_CHUQI_拼豆全流程Skill_V4.6_完整封装.zip)
+- [V4.7 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V4.7 ZIP](初柒_CHUQI_拼豆全流程Skill_V4.7_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V4.6_验证记录_2026-12-09.md)
+- [验证记录](chuqi-bead-design/tests/V4.7_验证记录_2026-12-09.md)
 
-V4.6修复日常制作反复抓取网页的风险：默认用本地方法和附件，资料按阶段加载；本次明确要求搜索、看链接或专项核对时才联网。选定方向后先生成原图，完整档案在定稿时整理。没有做性能计时，不承诺固定速度。
+V4.7增加 [五官与关键细节保真](chuqi-bead-design/references/detail-fidelity.md)：先看无编号预览与原图局部，眉眼嘴/道具丢失时逐格修补，不合格不交。矩阵程序改为默认等比居中，并支持绑定基础指纹的人工逐格修补；不会自动识别或证明五官恢复。32项程序回归通过，未做四平台效果实测。
+
+V4.6保留的日常制作反复抓取网页的风险：默认用本地方法和附件，资料按阶段加载；本次明确要求搜索、看链接或专项核对时才联网。选定方向后先生成原图，完整档案在定稿时整理。没有做性能计时，不承诺固定速度。
 
 V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者的代表性公开资料，按本题用途选方法，排除来源的具体表达，再复核自己的实际图。范围与边界见 [本轮研究](chuqi-bead-design/references/research-2026-12-09.md)，执行见 [参考转译方法](chuqi-bead-design/references/multi-creator-learning.md)。未声称看完全部作品或认证原创。
 
@@ -25,6 +27,6 @@ V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者�
 
 - [V4.2完整目录](初柒_CHUQI_Skill_V4.2_完整封装/)
 
-历史源码目录保留；新任务以V4.6主入口为准。按用户要求，仓库当前文件中只保留最新版本的完整ZIP：新版上传并核验成功后，删除上一版ZIP，同时更新下载链接。历史版本通过Git提交记录追溯，不改写历史提交。
+历史源码目录保留；新任务以V4.7主入口为准。按用户要求，仓库当前文件中只保留最新版本的完整ZIP：新版上传并核验成功后，删除上一版ZIP，同时更新下载链接。历史版本通过Git提交记录追溯，不改写历史提交。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。

@@ -1,0 +1,26 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.7",
+  "work_id": null,
+  "source_image": null,
+  "final_matrix_sha256": null,
+  "pattern_preview": null,
+  "detail_comparisons": [],
+  "status": "not_reviewed",
+  "features": [
+    {
+      "subject": null,
+      "feature": null,
+      "source_observation": null,
+      "source_region": null,
+      "matrix_cells": [],
+      "status": "not_reviewed",
+      "repair_reason": null,
+      "review_evidence": null
+    }
+  ],
+  "accepted_simplifications": [],
+  "confirmed_parameter_changes": [],
+  "note": "按原图实际特征填写；不得把空表、矩阵合法或程序运行成功当细节通过。"
+}

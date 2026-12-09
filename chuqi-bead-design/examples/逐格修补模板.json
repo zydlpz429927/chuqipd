@@ -1,0 +1,8 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.7",
+  "based_on_sha256": null,
+  "cells": [],
+  "note": "空模板不可直接执行；先用matrix_fingerprint取得基础矩阵指纹。每格填row、col（从1起）、expected_code、code、feature、reason；色号须有本包真实色值，或用EMPTY表示留空。"
+}
