@@ -1,0 +1,43 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.5",
+  "work_id": null,
+  "is_demo": false,
+  "independent_brief": null,
+  "chosen_methods": [],
+  "references": [
+    {
+      "creator": null,
+      "url": null,
+      "accessed_on": null,
+      "access_type": "not_accessed",
+      "observed_content": null,
+      "image_actually_seen": false,
+      "general_principle": null,
+      "specific_expression_excluded": [],
+      "my_structural_decision": null,
+      "rights_or_license_verified": false
+    }
+  ],
+  "closest_reference_review": {
+    "status": "not_run",
+    "reference_url": null,
+    "candidate_image": null,
+    "reference_image_actually_seen": false,
+    "candidate_image_actually_seen": false,
+    "observations": {
+      "silhouette": null,
+      "proportions": null,
+      "action_and_contact": null,
+      "negative_space": null,
+      "composition": null,
+      "distinctive_combination": null
+    },
+    "risk_notes": [],
+    "revision_decision": null
+  },
+  "unverified_scope": [],
+  "reverse_image_search": "not_run",
+  "originality_guarantee": false
+}

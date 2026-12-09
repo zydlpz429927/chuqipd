@@ -1,0 +1,244 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "version": "4.5",
+  "date": "2026-12-09",
+  "scope": "12位或组创作者的代表性公开资料；包含拼豆、像素艺术和图标设计，不是全部原创博主或全部作品。",
+  "independent_rights_authentication": false,
+  "all_portfolios_reviewed": false,
+  "full_videos_watched": false,
+  "paid_books_read": false,
+  "external_images_repackaged": false,
+  "visual_similarity_review_completed_for_all_sources": false,
+  "usage": "通用设计方法研究及出处登记；学习不等于模型训练，也不构成外部图纸或角色的授权。",
+  "creators": [
+    {
+      "id": "anja-takacs",
+      "creator": "Anja Takacs",
+      "role": "拼豆设计作者",
+      "sources": [
+        {
+          "url": "https://anjatakacs.dk/en/blog/",
+          "title": "作者博客目录及文章介绍",
+          "access": "author_index_text",
+          "accessed_on": "2026-12-09"
+        },
+        {
+          "url": "https://anjatakacs.dk/en/vare/forsalg-perleunivers/",
+          "title": "Perleunivers 产品介绍",
+          "access": "author_product_description",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "目录按节日、动物、实用装饰等组织；书籍介绍把图案放进多个主题世界，并区分制作规模。",
+      "translated_method": "先确定使用情境，再组织主题系列；同一主题可以有不同规模和用途。",
+      "avoid_copying": "具体动物轮廓、花型、角色关系与现成图纸；主题相同不沿用原书版式。",
+      "attribution_basis": "作者自有网站；不代表对每件作品权属的独立核验。",
+      "limits": "只读公开目录和产品介绍；未阅读付费书，部分文章正文未能打开。"
+    },
+    {
+      "id": "qdcrafts",
+      "creator": "QDCrafts / Victoria T.",
+      "role": "拼豆视频作者",
+      "sources": [
+        {
+          "url": "https://www.youtube.com/watch?v=xKxW2lK-d9Y",
+          "title": "How to Design: 3D Perler Bead Box/Stationery Holder",
+          "access": "official_video_description_via_search",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "作者的视频说明将自设计收纳盒、拼接和熨烫作为设计问题，并提示新手先练二维项目。",
+      "translated_method": "用途与连接方式在构思阶段参与设计；先画部件及连接意图，再做实物验证。",
+      "avoid_copying": "原视频盒体结构图、插接尺寸、装饰图样；不把公开视频当商用模板授权。",
+      "attribution_basis": "官方视频说明署名 Victoria T.。",
+      "limits": "读取搜索工具返回的官方视频描述；直接打开失败；未观看完整视频或核验逐帧工序。"
+    },
+    {
+      "id": "holly-craft",
+      "creator": "Holly Craft",
+      "role": "Perler 项目署名设计者",
+      "sources": [
+        {
+          "url": "https://perler.com/blogs/projects",
+          "title": "Perler Projects：Biggie Beads Fish / Bunny 的设计署名及介绍",
+          "access": "brand_project_index_text",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "鱼、兔等入门项目以简单制作和活动用途组织；兔子介绍提到用扭扭棒补充局部表达。",
+      "translated_method": "按制作者能力分配细节，用材料分工解决小尺寸难表达的部分。",
+      "avoid_copying": "原有鱼兔造型、逐格排布及配件摆放；其他未署名项目不归到该作者名下。",
+      "attribution_basis": "Perler 官方目录明确署名 Designed By Holly Craft。",
+      "limits": "只读目录说明与署名；未下载施工 PDF，未检查所有项目图像。"
+    },
+    {
+      "id": "nonomochi",
+      "creator": "nonomochi / nono狗小小只",
+      "role": "角色及拼豆内容账号",
+      "sources": [
+        {
+          "url": "https://www.sina.cn/media/7768585107",
+          "title": "nono狗小小只：作者微博文字镜像",
+          "access": "author_post_text_mirror",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "可见帖子把角色延展为门牌框、挂件、餐垫和风铃等用途；风铃文字提到透明豆连接。",
+      "translated_method": "在自有角色身份稳定的前提下，让功能边界改变版式和结构。",
+      "avoid_copying": "nono 的脸部符号、比例、标志装饰及特定主题组合；不把角色换色改名。",
+      "attribution_basis": "公开账号自述官方频道及 © nonomochi；未完成外部权属核验。",
+      "limits": "读取新浪的作者帖子文字镜像；未进入全部原帖图集，未逐张看图。"
+    },
+    {
+      "id": "jinze",
+      "creator": "像素人金泽",
+      "role": "像素与拼豆创作者",
+      "sources": [
+        {
+          "url": "https://export.shobserver.com/baijiahao/html/1113544.html",
+          "title": "拼豆，“后数字手工”拼出了什么",
+          "access": "news_report_text",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "报道将小金人的原创图纸与不同动作联系起来，并署名像素艺术家金泽。",
+      "translated_method": "系列角色保留身份，用新事件、动作及身体关系产生每一张的贡献。",
+      "avoid_copying": "小金人本身及其标志比例和动作；已有 IP 或古画改编与独立角色分别登记。",
+      "attribution_basis": "文汇报报道，上海观察公开转载页面；不是作者完整作品集。",
+      "limits": "读取报道文字；未逐张查看作品，不能据报道认证所有作品独立原创。"
+    },
+    {
+      "id": "saint11",
+      "creator": "Pedro Medeiros / Saint11",
+      "role": "像素艺术作者与教程作者",
+      "sources": [
+        {
+          "url": "https://saint11.art/blog/thoughts_on_low_resolution/",
+          "title": "Thoughts on Low Resolution",
+          "access": "author_tutorial_text",
+          "accessed_on": "2026-12-09"
+        },
+        {
+          "url": "https://saint11.art/blog/consistency/",
+          "title": "Consistency",
+          "access": "author_tutorial_text",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "低分辨率转换需要决定哪些特征值得保留，不能仅缩小概念图；系列约束包含分辨率、色彩和视觉一致性。",
+      "translated_method": "先选能识别主体的少数特征，再定可表达它们的格数；系列统一表达约束，不统一每张的姿势。",
+      "avoid_copying": "Celeste 等已有角色的具体设计；教程示例不是初柒角色库。",
+      "attribution_basis": "作者自有网站教程。",
+      "limits": "阅读教程正文；未逐张视觉复核附图；屏幕渲染技巧不直接等同拼豆工艺。"
+    },
+    {
+      "id": "derek-yu",
+      "creator": "Derek Yu",
+      "role": "游戏与像素艺术教程作者",
+      "sources": [
+        {
+          "url": "https://www.derekyu.com/makegames/pixelart.html",
+          "title": "Pixel Art Tutorial",
+          "access": "author_tutorial_text",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "教程从草略形体、清理轮廓、大块明暗到细节推进，讨论有限调色和不同尺寸的处理。",
+      "translated_method": "先审轮廓与大色块的可读性，再增加必要细节；低分辨率重画关键形体，避免机械缩图。",
+      "avoid_copying": "教程兽人角色、轮廓和示例像素布局；教程调色板不替换用户 MARD 白名单。",
+      "attribution_basis": "作者网站的公开教程。",
+      "limits": "阅读正文；图片链接虽可检索，但本轮未完成直接视觉审阅；未复现画图全过程。"
+    },
+    {
+      "id": "bjgpixel",
+      "creator": "Brandon James Greer / BJGpixel",
+      "role": "像素艺术视频作者",
+      "sources": [
+        {
+          "url": "https://www.youtube.com/watch?v=WUlgvNe4BLU",
+          "title": "How do you start Pixel Art? Here’s what I did!",
+          "access": "official_video_description_via_search",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "官方视频说明与章节把入门过程、迭代及少量颜色列为教学内容。",
+      "translated_method": "用可控的分辨率和色数做小范围迭代，对实际稿作前后比较。",
+      "avoid_copying": "临摹游戏精灵的练习稿不能作为自有原创角色；不复用其具体精灵或画面。",
+      "attribution_basis": "官方视频标题、作者署名、说明及章节文本。",
+      "limits": "官方视频描述通过搜索返回；直接打开失败；未观看视频，不把章节标题当完整教学实测。"
+    },
+    {
+      "id": "eboy",
+      "creator": "eBoy",
+      "role": "像素艺术创作团体",
+      "sources": [
+        {
+          "url": "https://www.creativebloq.com/computer-arts/eboy-8118614",
+          "title": "eBoy interview",
+          "access": "creator_interview_text",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "访谈讲述模块化思考，并把自己创作的像素物件存入可复用数据库。",
+      "translated_method": "建立初柒自制资产库，记录作者、来源和适用语法；组合时重新设计事件与空间关系。",
+      "avoid_copying": "eBoy 城市画面、建筑模块与专有物件；资产复用只面向自有或已获许可资产。",
+      "attribution_basis": "Creative Bloq / Computer Arts 对创作者的访谈。",
+      "limits": "历史访谈，不作当前团队规模或资产数量依据；未访问完整官方作品集。"
+    },
+    {
+      "id": "waneella",
+      "creator": "Waneella",
+      "role": "像素场景艺术家",
+      "sources": [
+        {
+          "url": "https://www.thamesandhudson.com/products/waneella",
+          "title": "Waneella: Pixelscapes 出版社介绍",
+          "access": "publisher_description",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "出版社介绍把城市空间、光影、透视与实验列为作品及过程的重要内容。",
+      "translated_method": "场景先确定一个空间焦点和少数明暗层级；让环境关系参与叙事。",
+      "avoid_copying": "特定街区构图、招牌排列、窗灯分布和具有辨识度的配色布局。",
+      "attribution_basis": "官方出版社的作者及图书介绍。",
+      "limits": "只读产品介绍，未阅读整本书或逐幅分析；不是作者亲授流程的完整记录。"
+    },
+    {
+      "id": "hattori",
+      "creator": "Shingo Kabaya / Hattori Graphics",
+      "role": "像素艺术家",
+      "sources": [
+        {
+          "url": "https://www.creativebloq.com/art/digital-art/forget-nostalgia-modern-pixel-art-is-more-than-retro-gaming",
+          "title": "Forget nostalgia, modern pixel art is more than retro gaming",
+          "access": "creator_interview_text",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "采访讨论像素表达不限于复古游戏，以及少量信息如何保持整体结构清楚。",
+      "translated_method": "题材不决定固定画风；用少量形体尝试抽象表达，再核对主体是否可认。",
+      "avoid_copying": "作者的超现实角色、特定形状变形和标志组合；不以作者名代替设计决策。",
+      "attribution_basis": "Creative Bloq 对作者的署名采访。",
+      "limits": "阅读采访文字；未逐幅视觉分析完整作品集，采访中的训练建议不是统一制作规格。"
+    },
+    {
+      "id": "susan-kare",
+      "creator": "Susan Kare",
+      "role": "图标设计师（跨领域方法参考）",
+      "sources": [
+        {
+          "url": "https://web.stanford.edu/dept/SUL/sites/mac/primary/interviews/kare/trans.html",
+          "title": "Interview with Susan Kare",
+          "access": "primary_interview_transcript",
+          "accessed_on": "2026-12-09"
+        }
+      ],
+      "observed": "访谈谈到方格纸、放大编辑与实际尺寸观察，以及用隐喻表达含义和反复审稿。",
+      "translated_method": "先选能传达用户含义的形状关系，同时在工作尺寸和缩略尺寸核对识别度。",
+      "avoid_copying": "Mac 经典图标与具体符号布局；重新设计本题的隐喻，而非照搬图标。",
+      "attribution_basis": "斯坦福 Macintosh 历史资料中的原始访谈转录。",
+      "limits": "历史访谈；只读文字，不等同当代拼豆博主或全套图标视觉审查。"
+    }
+  ]
+}
