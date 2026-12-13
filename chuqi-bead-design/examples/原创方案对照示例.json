@@ -1,12 +1,14 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "skill_version": "4.3",
+  "skill_version": "4.8",
   "work_id": "DEMO-ORIG-01",
   "is_demo": true,
   "stage": "plan",
   "user_request": "我想做一只猫挂件",
-  "assumptions": ["小型挂件，尺寸和色数待选稿后确认"],
+  "assumptions": [
+    "小型挂件，尺寸和色数待选稿后确认"
+  ],
   "min_structure_changes": 3,
   "candidates": [
     {

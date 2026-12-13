@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from mard_color_matcher import load_palette, nearest_colors
 
-def sample_artwork(image_path, cols, rows, fit="contain"):
+def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
     if cols < 1 or rows < 1:
         raise ValueError("行列数必须为正整数")
@@ -21,20 +21,47 @@ def sample_artwork(image_path, cols, rows, fit="contain"):
         raise ValueError("fit必须为contain或stretch")
     with Image.open(image_path) as source:
         im = source.convert("RGBA")
+    if sampling == "exact":
+        # Only a real, uniformly scaled pixel master can be read one cell at a time.
+        if im.width % cols or im.height % rows or im.width // cols != im.height // rows:
+            raise ValueError("exact要求原生像素母版或等倍整数放大图，不能将普通插画声称为逐格无损")
+        factor = im.width // cols
+        result = Image.new("RGBA", (cols, rows))
+        for y in range(rows):
+            for x in range(cols):
+                tile = im.crop((x*factor,y*factor,(x+1)*factor,(y+1)*factor))
+                colors = tile.getcolors(maxcolors=1)
+                if colors is None:
+                    raise ValueError(f"exact母版第{y+1}行第{x+1}列含多种RGBA，不能无损读取")
+                result.putpixel((x,y), colors[0][1])
+        return result
+    if sampling not in ("box", "nearest"):
+        raise ValueError("sampling必须为box、nearest或exact")
+    resampler = Image.Resampling.BOX if sampling == "box" else Image.Resampling.NEAREST
     if fit == "stretch":
-        return im.resize((cols, rows), Image.Resampling.BOX)
+        return im.resize((cols, rows), resampler)
     scale = min(cols / im.width, rows / im.height)
     width = min(cols, max(1, round(im.width * scale)))
     height = min(rows, max(1, round(im.height * scale)))
-    small = im.resize((width, height), Image.Resampling.BOX)
+    small = im.resize((width, height), resampler)
     canvas = Image.new("RGBA", (cols, rows), (0, 0, 0, 0))
     # No alpha mask: pasting with the image as its own mask would square its alpha.
     canvas.paste(small, ((cols-width)//2, (rows-height)//2))
     return canvas
 
-def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain"):
-    small = sample_artwork(image_path, cols, rows, fit)
+def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None):
+    if type(alpha_threshold) is not int or not 1 <= alpha_threshold <= 255:
+        raise ValueError("alpha_threshold必须为1到255的整数")
+    if max_delta_e00 is not None and (not math.isfinite(max_delta_e00) or max_delta_e00 < 0):
+        raise ValueError("最大色差必须为非负有限数")
+    small = sample_artwork(image_path, cols, rows, fit, sampling)
     palette = load_palette(database_path)
+    if allowed_codes is not None:
+        available = {p["code"] for p in palette}
+        requested = set(allowed_codes)
+        if not requested or requested - available:
+            raise ValueError("指定色板含无可用色值的色号（如待核对H1），或色板为空")
+        palette = [p for p in palette if p["code"] in requested]
     if not palette:
         raise ValueError("数据库没有可用颜色值；不得自行生成或猜测色号。")
     matches = {}
@@ -50,6 +77,8 @@ def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit=
                 if key not in matches:
                     matches[key] = nearest_colors(key, palette, top_n=1)[0]
                 match = matches[key]
+                if max_delta_e00 is not None and match["ΔE00"] > max_delta_e00:
+                    raise ValueError(f"第{y+1}行第{x+1}列色差超限，需要调整真实色板或人工确认")
                 line.append({
                     "row":y+1, "col":x+1, "code":match["色号"],
                     "rgb":[r,g,b,a], "matched_hex":match["HEX"],
@@ -64,7 +93,7 @@ def matrix_fingerprint(matrix):
     content = [[(c["code"], c.get("matched_hex")) for c in row] for row in matrix]
     return hashlib.sha256(json.dumps(content, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
-def apply_cell_corrections(matrix, database_path, payload):
+def apply_cell_corrections(matrix, database_path, payload, allowed_codes=None):
     """Apply explicitly reviewed cell edits atomically; never infer missing facial features."""
     if not isinstance(payload, dict) or not isinstance(payload.get("cells"), list) or not payload["cells"]:
         raise ValueError("需提供非空的逐格修补列表，空模板不算已修补")
@@ -73,6 +102,11 @@ def apply_cell_corrections(matrix, database_path, payload):
     if not matrix or not matrix[0] or any(len(row) != len(matrix[0]) for row in matrix):
         raise ValueError("矩阵必须为非空矩形")
     palette = {p["code"]: p for p in load_palette(database_path)}
+    if allowed_codes is not None:
+        requested = set(allowed_codes)
+        if not requested or requested-set(palette):
+            raise ValueError("修补可用色板为空或含待核对/不存在的色号")
+        palette = {code:value for code,value in palette.items() if code in requested}
     result = copy.deepcopy(matrix)
     seen = set()
     for edit in payload["cells"]:
@@ -112,7 +146,7 @@ def summarize(matrix):
                 counts[cell["code"]] += 1
     return dict(sorted(counts.items()))
 
-def export(matrix, outdir, stem="chuqi_pattern"):
+def export(matrix, outdir, stem="chuqi_pattern", provenance=None):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     rows, cols = len(matrix), len(matrix[0]) if matrix else 0
@@ -135,6 +169,7 @@ def export(matrix, outdir, stem="chuqi_pattern"):
         "empty_cells":rows*cols-sum(counts.values()),
         "visual_detail_status":"not_reviewed",
         "manual_correction_cells":sum("manual_edit" in c for row in matrix for c in row),
+        "provenance":provenance or {},
         "color_data_status":"DOCX附件数字底色匹配，非实物色卡校准"
     }
     json_path.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -201,18 +236,31 @@ def main():
     ap.add_argument("--out",default="output")
     ap.add_argument("--stem",default="chuqi_pattern")
     ap.add_argument("--fit",choices=("contain","stretch"),default="contain",help="默认等比居中留空；stretch仅用于明确允许拉伸的兼容任务")
+    ap.add_argument("--sampling",choices=("box","nearest","exact"),default="box",help="插画候选用box/nearest比较；已确认像素母版用exact逐格读取")
+    ap.add_argument("--allowed-codes",nargs="+",help="仅使用列出的本包真实色号；不含待核对H1")
+    ap.add_argument("--max-delta-e00",type=float,help="可选色差阈值，超限停止；不是细节或实物色彩保证")
     ap.add_argument("--corrections",help="可选的人工逐格修补JSON；需基础矩阵指纹、坐标及原色号")
     args=ap.parse_args()
     if args.cols<1 or args.rows<1:
         ap.error("行列数必须为正整数")
-    matrix=build_matrix(args.image,args.database,args.cols,args.rows,fit=args.fit)
+    digest=lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    source_sha, database_sha = digest(args.image), digest(args.database)
+    try:
+        matrix=build_matrix(args.image,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00)
+    except ValueError as exc:
+        ap.error(str(exc))
     if args.corrections:
+        if args.sampling == "exact":
+            ap.error("exact逐格保留模式不能再改格；需修形时按候选模式重新审阅，不可仍称逐格无损")
         try:
             payload=json.loads(Path(args.corrections).read_text(encoding="utf-8"))
-            matrix=apply_cell_corrections(matrix,args.database,payload)
+            matrix=apply_cell_corrections(matrix,args.database,payload,allowed_codes=args.allowed_codes)
         except (ValueError, KeyError, TypeError) as exc:
             ap.error(str(exc))
-    csvp,jsonp,counts=export(matrix,args.out,args.stem)
+    if digest(args.image) != source_sha or digest(args.database) != database_sha:
+        ap.error("转换期间原图或数据库发生变化，停止导出")
+    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00}
+    csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
     png=render_preview(matrix,counts,args.out,args.stem)
     pattern=render_pattern_preview(matrix,args.out,args.stem)
     print(json.dumps({"csv":str(csvp),"json":str(jsonp),"preview":str(png),

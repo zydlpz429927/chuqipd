@@ -1,0 +1,135 @@
+"""初柒：原图/母版锁定、矩阵/CSV/像素图一致性与人工细节审阅凭据检查。
+
+Pass means these specific checks passed, not semantic perfection, app import compatibility,
+brand-layout verification or a legal/originality certificate. No network or generation.
+"""
+from __future__ import annotations
+import argparse
+import csv
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+from PIL import Image
+from image_to_bead_matrix import matrix_fingerprint,build_matrix
+from mard_color_matcher import load_palette
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def verify(matrix_path, csv_path, pattern_path, source_path, database_path, review_path):
+    result={"brand":"初柒 CHU QI","account":"117148516","status":"blocked","errors":[],
+            "scope":"matrix_csv_pattern_source_binding_and_manual_review_attestation",
+            "semantic_fidelity":"human_review_not_automatically_proven",
+            "outside_scope":["品牌施工图排版/格内文字逐格OCR","PDF/XLSX一致性","豆好拼实测","实物颜色/强度","原创及平台审核认证"]}
+    try:
+        data=json.loads(Path(matrix_path).read_text(encoding="utf-8"))
+        require(isinstance(data,dict),"矩阵文件必须为对象")
+        rows, cols=data.get("rows"),data.get("cols")
+        require(type(rows) is int and type(cols) is int and rows > 0 and cols > 0,"行列数无效")
+        matrix=data.get("matrix")
+        require(isinstance(matrix,list) and len(matrix)==rows and all(isinstance(row,list) and len(row)==cols for row in matrix),"矩阵尺寸与声明不符")
+        palette={p["code"]:p for p in load_palette(database_path)}
+        counts=Counter()
+        for y,row in enumerate(matrix,1):
+            for x,cell in enumerate(row,1):
+                require(isinstance(cell,dict) and type(cell.get("row")) is int and type(cell.get("col")) is int and cell.get("row")==y and cell.get("col")==x,"矩阵坐标与实际位置不符")
+                code=cell.get("code")
+                require(isinstance(code,str),"色号必须为字符串")
+                if code=="EMPTY":
+                    require(not cell.get("matched_hex"),"空白格带有实体豆颜色")
+                else:
+                    require(code in palette,"色号无真实可用值，含未知色号或待核对H1")
+                    require(cell.get("matched_hex")==palette[code]["hex"],"色号与实际HEX不符")
+                    counts[code]+=1
+        fingerprint=matrix_fingerprint(matrix)
+        require(data.get("matrix_sha256")==fingerprint,"矩阵指纹失效")
+        require(data.get("color_counts")==dict(counts),"颜色统计与矩阵不符")
+        require(data.get("non_empty_beads")==sum(counts.values()) and data.get("empty_cells")==rows*cols-sum(counts.values()),"总豆数或留空数不符")
+        provenance=data.get("provenance",{})
+        require(isinstance(provenance,dict),"原图锁定记录格式无效")
+        require(provenance.get("source_sha256")==sha(source_path),"锁定原图已改变或缺少原图指纹")
+        require(provenance.get("database_sha256")==sha(database_path),"色卡已改变或缺少色卡指纹")
+        require(provenance.get("sampling") in ("box","nearest","exact") and provenance.get("fit") in ("contain","stretch"),"缺少明确采样/适配模式，不能确定原图转换依据")
+        allowed=provenance.get("allowed_codes")
+        if allowed is not None:
+            require(isinstance(allowed,list) and bool(allowed) and all(isinstance(c,str) and c in palette for c in allowed),"锁定色板无效")
+            require(set(counts)<=set(allowed),"最终修补引入了锁定色板之外的颜色")
+        if provenance.get("sampling")=="exact":
+            baseline=build_matrix(source_path,database_path,cols,rows,fit=provenance["fit"],sampling="exact",allowed_codes=allowed,max_delta_e00=provenance.get("max_delta_e00"))
+            require(matrix_fingerprint(baseline)==fingerprint,"exact读格结果被改变，不能以人工审阅代替逐格一致")
+        with Path(csv_path).open(encoding="utf-8-sig",newline="") as f:
+            flat=list(csv.DictReader(f))
+        require(len(flat)==rows*cols,"CSV格数不完整")
+        seen=set()
+        for cell in flat:
+            y,x=int(cell["row"]),int(cell["col"])
+            require(1<=y<=rows and 1<=x<=cols and (y,x) not in seen,"CSV坐标越界或重复")
+            seen.add((y,x))
+            target=matrix[y-1][x-1]
+            require(cell["code"]==target["code"] and (cell.get("matched_hex") or None)==target.get("matched_hex"),"CSV与矩阵逐格不一致")
+        with Image.open(pattern_path) as raw:
+            picture=raw.convert("RGBA")
+        require(picture.width % cols==0 and picture.height % rows==0 and picture.width//cols==picture.height//rows and picture.width>=cols,"图案预览尺寸不对应整数方格")
+        scale=picture.width//cols
+        for y in range(picture.height):
+            for x in range(picture.width):
+                cell=matrix[y//scale][x//scale]
+                pixel=picture.getpixel((x,y))
+                if cell["code"]=="EMPTY":
+                    require(pixel[3]==0,"图案把EMPTY画成了实体颜色或半透明")
+                else:
+                    require(pixel==palette[cell["code"]]["rgb"]+(255,),"图案像素与最终矩阵不一致")
+        review=json.loads(Path(review_path).read_text(encoding="utf-8"))
+        require(isinstance(review,dict),"细节审阅文件格式无效")
+        require(review.get("source_sha256")==sha(source_path) and review.get("final_matrix_sha256")==fingerprint,"细节审阅不是针对当前原图与最终母版")
+        require(review.get("pattern_sha256")==sha(pattern_path),"细节审阅对应的预览已改变")
+        require(review.get("source_original_confirmed") is True,"原图未确认")
+        require(isinstance(review.get("reviewed_by"),str) and review["reviewed_by"].strip(),"缺少实际审阅者记录")
+        required=review.get("required_feature_ids")
+        require(isinstance(required,list) and bool(required) and all(isinstance(i,str) and i.strip() for i in required) and len(set(required))==len(required),"关键特征清单为空或重复，不能省略五官审阅")
+        features=review.get("features")
+        require(isinstance(features,list) and all(isinstance(f,dict) for f in features),"特征审阅格式无效")
+        ids=[f.get("id") for f in features]
+        require(len(ids)==len(required) and len(set(ids))==len(ids) and set(ids)==set(required),"关键特征有漏检或重复")
+        require(not review.get("accepted_simplifications"),"有接受简化项，只能按简化交付，不能通过严格保真门禁")
+        with Image.open(source_path) as original:
+            width,height=original.size
+        for feature in features:
+            require(feature.get("status")=="passed","关键细节失败、未核对或仅声称已修补")
+            require(isinstance(feature.get("source_observation"),str) and feature["source_observation"].strip(),"缺少原图实际细节观察")
+            region=feature.get("source_region")
+            require(isinstance(region,list) and len(region)==4 and all(type(v) is int for v in region) and 0<=region[0]<region[2]<=width and 0<=region[1]<region[3]<=height,"原图局部坐标无效")
+            evidence=feature.get("evidence")
+            require(isinstance(evidence,dict) and isinstance(evidence.get("path"),str) and bool(evidence["path"]),"缺少实际局部对照凭据")
+            path=Path(review_path).parent/evidence["path"]
+            require(path.is_file() and sha(path)==evidence.get("sha256"),"局部审阅凭据缺失或已改变")
+            with Image.open(path) as proof:
+                proof.verify()
+        result.update(status="scoped_checks_passed",matrix_sha256=fingerprint,source_sha256=sha(source_path),checked_cells=rows*cols,manual_feature_records=len(features))
+    except (ValueError,TypeError,KeyError,IndexError,OSError) as exc:
+        result["errors"].append(str(exc))
+    return result
+
+
+def main():
+    ap=argparse.ArgumentParser(description="初柒正式制图前的限定范围一致性门禁")
+    for name in ("matrix","csv","pattern","source","database","review","report"):
+        ap.add_argument("--"+name,required=True)
+    args=ap.parse_args()
+    result=verify(args.matrix,args.csv,args.pattern,args.source,args.database,args.review)
+    Path(args.report).parent.mkdir(parents=True,exist_ok=True)
+    Path(args.report).write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    raise SystemExit(0 if result["status"]=="scoped_checks_passed" else 2)
+
+
+if __name__=="__main__":
+    main()

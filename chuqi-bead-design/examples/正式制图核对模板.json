@@ -1,0 +1,14 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.8",
+  "source_sha256": null,
+  "final_matrix_sha256": null,
+  "pattern_sha256": null,
+  "source_original_confirmed": false,
+  "reviewed_by": null,
+  "required_feature_ids": [],
+  "features": [],
+  "accepted_simplifications": [],
+  "note": "实际看图后填写，不自动passed。features每项含id、status=passed、source_observation、source_region=[左,上,右,下]原图像素坐标、evidence={path:实际局部对照图路径,sha256:文件哈希}。来源/母版/预览变化即重新审阅。空模板应被程序拦住。"
+}

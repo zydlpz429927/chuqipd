@@ -1,0 +1,58 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "version": "4.8",
+  "date": "2026-12-13",
+  "direct_external_code_copied": false,
+  "sources": [
+    {
+      "name": "Kopf / Shamir / Peers：Content-Adaptive Image Downscaling",
+      "url": "https://johanneskopf.de/publications/downscaling/",
+      "access": "论文项目页及摘要；查阅作者页和实现资料入口",
+      "learned": "普通缩图在平滑与细线保持之间存在取舍；分开处理像素原稿与插画候选，不能把BOX或最近邻当语义保真保证。",
+      "boundary": "未完整复现其EM/双边核优化，不把本项目采样选项称为该论文算法。"
+    },
+    {
+      "name": "Aseprite：SpriteSize API",
+      "url": "https://aseprite.org/api/command/SpriteSize",
+      "access": "官方API正文",
+      "learned": "区分画布尺寸与图像重采样，像素稿可用nearest保持硬边；本项目新增exact读格，遇非均匀格直接报错。",
+      "boundary": "最近邻缩小也可能漏采细节；没有复制Aseprite代码。"
+    },
+    {
+      "name": "Pillow：Image.quantize / resize",
+      "url": "https://pillow.readthedocs.io/en/stable/reference/Image.html",
+      "access": "官方API相关段落",
+      "learned": "采样与调色板量化是不同步骤；RGBA量化支持有限，不能默认所有算法都支持；默认保真流程不使用抖动。",
+      "boundary": "未把自动量化或数字色差当眉眼保真认证，也未新增未经证实的量化依赖。"
+    },
+    {
+      "name": "KerroKapple/Perler：lib.js",
+      "url": "https://raw.githubusercontent.com/KerroKapple/Perler/main/src/lib.js",
+      "access": "读取gridFromImageData、buildPdfSpec等源代码段；查看仓库README与MIT许可证页面",
+      "learned": "同一网格驱动计数/图例，导出与图案共享数据来源；不采用其模板路由、RGB欧氏距离或临时C编号取代本包真实色号。",
+      "boundary": "仅借鉴结构思路，独立实现；没有直接复制其源码。"
+    },
+    {
+      "name": "striner/perler-striner：pattern.ts",
+      "url": "https://raw.githubusercontent.com/striner/perler-striner/master/src/lib/pattern.ts",
+      "access": "读取generatePattern、透明掩膜、计数、增色与抖动分支，结合README",
+      "learned": "独立透明掩膜和单一cells数组计数值得借鉴；本项目不自动增饱和、不按白色自动删背景，防止改变原图颜色或抹掉眼白。",
+      "boundary": "未核实完整仓库许可证；未拷贝其代码、颜色库或作品。"
+    },
+    {
+      "name": "OpenAI：ChatGPT Images 2.0 System Card",
+      "url": "https://deploymentsafety.openai.com/chatgpt-images-2-0",
+      "access": "官方安全体系说明",
+      "learned": "生成前后均可能存在检查，因此提示词更新不等于能关闭拦截；保留实际错误，不伪称生成成功。",
+      "boundary": "该说明不解释本次Kitty请求的具体内部审核原因。"
+    },
+    {
+      "name": "Sanrio：Hello Kitty",
+      "url": "https://www.sanrio.com/collections/hello-kitty",
+      "access": "官方角色/产品页文字与角色目录",
+      "learned": "Kitty案例应先区分已有角色主题创作和独立原创；转换到新年主题不改变角色身份来源。",
+      "boundary": "不据产品页推断用户授权情况或对某作品作法律认定；没有打包官方图像。"
+    }
+  ]
+}

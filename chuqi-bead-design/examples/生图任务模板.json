@@ -1,0 +1,15 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.8",
+  "mode": "independent_original",
+  "existing_character": null,
+  "subject": null,
+  "action": null,
+  "silhouette": null,
+  "viewpoint": null,
+  "composition": null,
+  "shape_language": null,
+  "palette": null,
+  "note": "内部从本次已选方案填写，不是用户问卷。明确已有角色则mode=existing_ip并填写existing_character；编译器不负责自动识别全部IP或保证平台通过。"
+}
