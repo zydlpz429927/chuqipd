@@ -57,7 +57,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(isinstance(provenance,dict),"原图锁定记录格式无效")
         require(provenance.get("source_sha256")==sha(source_path),"锁定原图已改变或缺少原图指纹")
         require(provenance.get("database_sha256")==sha(database_path),"色卡已改变或缺少色卡指纹")
-        require(provenance.get("sampling") in ("box","nearest","exact") and provenance.get("fit") in ("contain","stretch"),"缺少明确采样/适配模式，不能确定原图转换依据")
+        require(provenance.get("sampling") in ("box","nearest","exact","palette_vote") and provenance.get("fit") in ("contain","stretch"),"缺少明确采样/适配模式，不能确定原图转换依据")
         allowed=provenance.get("allowed_codes")
         if allowed is not None:
             require(isinstance(allowed,list) and bool(allowed) and all(isinstance(c,str) and c in palette for c in allowed),"锁定色板无效")
@@ -65,6 +65,11 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         if provenance.get("sampling")=="exact":
             baseline=build_matrix(source_path,database_path,cols,rows,fit=provenance["fit"],sampling="exact",allowed_codes=allowed,max_delta_e00=provenance.get("max_delta_e00"))
             require(matrix_fingerprint(baseline)==fingerprint,"exact读格结果被改变，不能以人工审阅代替逐格一致")
+        if provenance.get("sampling")=="palette_vote":
+            from source_grounded import voted_matrix,unsupported_cells
+            baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128))
+            conflicts=unsupported_cells(matrix,baseline)
+            require(not conflicts,f"存在没有足够原图颜色依据的改格：{conflicts[:3]}")
         with Path(csv_path).open(encoding="utf-8-sig",newline="") as f:
             flat=list(csv.DictReader(f))
         require(len(flat)==rows*cols,"CSV格数不完整")

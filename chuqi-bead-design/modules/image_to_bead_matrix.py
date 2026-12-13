@@ -49,11 +49,16 @@ def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     canvas.paste(small, ((cols-width)//2, (rows-height)//2))
     return canvas
 
-def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None):
+def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None, background=None, quantization_colors=128):
     if type(alpha_threshold) is not int or not 1 <= alpha_threshold <= 255:
         raise ValueError("alpha_threshold必须为1到255的整数")
     if max_delta_e00 is not None and (not math.isfinite(max_delta_e00) or max_delta_e00 < 0):
         raise ValueError("最大色差必须为非负有限数")
+    if sampling=="palette_vote":
+        if max_delta_e00 is not None:
+            raise ValueError("palette_vote是源色分区投票，不提供单格自动色差保证；请实际审阅色板")
+        from source_grounded import voted_matrix
+        return voted_matrix(image_path,database_path,cols,rows,fit=fit,allowed_codes=allowed_codes,background=background,quantization_colors=quantization_colors)
     small = sample_artwork(image_path, cols, rows, fit, sampling)
     palette = load_palette(database_path)
     if allowed_codes is not None:
@@ -236,7 +241,12 @@ def main():
     ap.add_argument("--out",default="output")
     ap.add_argument("--stem",default="chuqi_pattern")
     ap.add_argument("--fit",choices=("contain","stretch"),default="contain",help="默认等比居中留空；stretch仅用于明确允许拉伸的兼容任务")
-    ap.add_argument("--sampling",choices=("box","nearest","exact"),default="box",help="插画候选用box/nearest比较；已确认像素母版用exact逐格读取")
+    ap.add_argument("--sampling",choices=("box","nearest","exact","palette_vote"),default="box",help="插画可用palette_vote按源色面积投票；像素母版用exact")
+    ap.add_argument("--background-policy",help="palette_vote的显式背景策略JSON；默认只按alpha留空，不自动擦除白豆")
+    ap.add_argument("--quantization-colors",type=int,default=128,help="palette_vote内部源色分区数，不是最终色号数")
+    ap.add_argument("--feature-policy",help="palette_vote可选已观察细节JSON列表；只投影有真实源色支持的细线")
+    ap.add_argument("--construction-font",help="可选实际中文字体文件；同一入口导出并检查逐格编号施工候选")
+    ap.add_argument("--title",default="拼豆图纸复核候选")
     ap.add_argument("--allowed-codes",nargs="+",help="仅使用列出的本包真实色号；不含待核对H1")
     ap.add_argument("--max-delta-e00",type=float,help="可选色差阈值，超限停止；不是细节或实物色彩保证")
     ap.add_argument("--corrections",help="可选的人工逐格修补JSON；需基础矩阵指纹、坐标及原色号")
@@ -245,8 +255,12 @@ def main():
         ap.error("行列数必须为正整数")
     digest=lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
     source_sha, database_sha = digest(args.image), digest(args.database)
+    if args.background_policy and args.sampling!='palette_vote':ap.error('背景策略仅用于palette_vote，其他候选不能静默忽略背景设置')
     try:
-        matrix=build_matrix(args.image,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00)
+        background=json.loads(Path(args.background_policy).read_text(encoding="utf-8")) if args.background_policy else None
+    except (ValueError,OSError) as exc:ap.error(str(exc))
+    try:
+        matrix=build_matrix(args.image,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors)
     except ValueError as exc:
         ap.error(str(exc))
     if args.corrections:
@@ -257,14 +271,35 @@ def main():
             matrix=apply_cell_corrections(matrix,args.database,payload,allowed_codes=args.allowed_codes)
         except (ValueError, KeyError, TypeError) as exc:
             ap.error(str(exc))
+    features=[]
+    if args.feature_policy:
+        if args.sampling!='palette_vote':ap.error('细节源色投影只用于palette_vote候选')
+        from source_grounded import preserve_source_feature
+        try:
+            features=json.loads(Path(args.feature_policy).read_text(encoding='utf-8'))
+            if not isinstance(features,list):raise ValueError('细节策略必须为已观察细节的列表')
+            with Image.open(args.image) as original:source_size=original.size
+            for feature in features:
+                if args.allowed_codes and any(c!='EMPTY' and c not in args.allowed_codes for c in feature.get('codes',[])):
+                    raise ValueError('细节投影不可超出锁定色板')
+                matrix=preserve_source_feature(matrix,args.database,source_size,feature,fit=args.fit)
+        except (ValueError,KeyError,TypeError) as exc:ap.error(str(exc))
     if digest(args.image) != source_sha or digest(args.database) != database_sha:
         ap.error("转换期间原图或数据库发生变化，停止导出")
-    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00}
+    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":"4.9","producer_sha256":digest(__file__)}
     csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
     png=render_preview(matrix,counts,args.out,args.stem)
     pattern=render_pattern_preview(matrix,args.out,args.stem)
+    construction=None
+    if args.construction_font:
+        from render_construction import render_construction,verify_construction
+        construction_path=Path(args.out)/f'{args.stem}_construction_candidate.png'
+        geometry=render_construction(matrix,construction_path,args.construction_font,args.stem,args.title)
+        check=verify_construction(matrix,construction_path,geometry,args.construction_font)
+        construction={'path':str(construction_path),'geometry':geometry,'check':check}
     print(json.dumps({"csv":str(csvp),"json":str(jsonp),"preview":str(png),
                       "pattern_preview":str(pattern),
+                      "construction":construction,"pipeline_version":"4.9",
                       "rows":args.rows,"cols":args.cols,"counts":counts,
                       "fit":args.fit,"matrix_sha256":matrix_fingerprint(matrix),
                       "visual_detail_status":"not_reviewed","delivery_status":"technical_preview_only"},

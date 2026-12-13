@@ -1,0 +1,19 @@
+{
+  "brand": "初柒 CHU QI",
+  "account": "117148516",
+  "skill_version": "4.9",
+  "background_policy": {
+    "mode": "alpha",
+    "threshold": 235,
+    "chroma": 20,
+    "extra_white_seeds": []
+  },
+  "observed_feature_policy": [],
+  "feature_item_schema": {
+    "name": null,
+    "source_region": null,
+    "codes": [],
+    "min_support": 0.12
+  },
+  "note": "从本次实际原图填写。分别把background_policy对象和已填好的observed_feature_policy列表保存到CLI所需JSON；空特征模板不能当已观察。非白种子或零源色覆盖不能用于改画。"
+}
