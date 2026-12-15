@@ -421,8 +421,8 @@
     },
     {
       "path": "SKILL.md",
-      "bytes": 27730,
-      "sha256": "a107bed3ed3cae2e64d7b3c5337256a0d11ae18b49e39cb5f33fb29648c1e8d5"
+      "bytes": 27617,
+      "sha256": "ca828ac960d7bf7b8dbb54a4731c7a0d15da56ac5ef78ae8f0d240b866c3b067"
     },
     {
       "path": "tests/test_detail_preservation.py",
@@ -566,8 +566,8 @@
     },
     {
       "path": "安装与调用说明.md",
-      "bytes": 6703,
-      "sha256": "907eae4477a8a178223d4d00cb90ac6d5a03606fc8028dd9cfc6009a91a97a85"
+      "bytes": 6683,
+      "sha256": "d3af36f9c4b373d46f37a8976c81233370d381f4801d1642b615f60532440558"
     }
   ]
 }
