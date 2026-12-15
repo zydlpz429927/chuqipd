@@ -1,17 +1,19 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V5.2｜仓库按用户要求公开。
+账号117148516｜当前版本 V5.3｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V5.2 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V5.2 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.2_完整封装.zip)
+- [V5.3 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V5.3 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.3_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V5.2_验证记录_2026-12-15.md)
+- [验证记录](chuqi-bead-design/tests/V5.3_验证记录_2026-12-15.md)
+
+V5.3 在启动时先询问用户想做什么。选方向、确认原图、看像素稿和领取施工图时都给简短的下一步指引。见 [沟通示例](chuqi-bead-design/references/user-conversation.md)。
 
 V5.2 先展示完整插画原图，等用户确认后才制作像素稿和同色板合图。像素稿按原图核对后再出施工图。多款只推进已确认原图的款式。见 [出图流程](chuqi-bead-design/references/locked-original-series.md)。
 
@@ -37,6 +39,6 @@ V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者�
 
 - [V4.2完整目录](初柒_CHUQI_Skill_V4.2_完整封装/)
 
-新任务以 V5.2 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史源码与版本通过目录和 Git 提交记录追溯。
+新任务以 V5.3 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史源码与版本通过目录和 Git 提交记录追溯。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。
