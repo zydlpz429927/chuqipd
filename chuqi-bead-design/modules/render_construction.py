@@ -3,17 +3,29 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 
 
-def render_construction(matrix,outfile,font_path,work_id,title,cell=36,status_label="复核候选"):
+def render_construction(matrix,outfile,font_path,work_id,title,cell=36,status_label="复核候选",
+                        *, row_start=1, col_start=1, color_counts=None, original=False):
     if type(cell) is not int or cell<28:raise ValueError("施工图格宽至少28像素，确保格内色号可读")
     rows,cols=len(matrix),len(matrix[0])
-    left,top,bottom=80,190,180
-    image=Image.new('RGB',(left*2+cols*cell,top+rows*cell+bottom),'#FFFDF9')
+    left,top=80,190
+    width=max(760,left*2+cols*cell)
+    legend_columns=(width-2*left)//114
+    legend_rows=(len(color_counts or {})+legend_columns-1)//legend_columns
+    bottom=180+legend_rows*30
+    image=Image.new('RGB',(width,top+rows*cell+bottom),'#FFFDF9')
     draw=ImageDraw.Draw(image)
     font=ImageFont.truetype(str(font_path),max(11,cell//3))
     label=ImageFont.truetype(str(font_path),max(10,cell//3))
     headline=ImageFont.truetype(str(font_path),32)
-    draw.text((left,25),f'初柒 CHU QI / {work_id} / {title}',font=headline,fill='#583045')
-    draw.text((left,82),f'{cols} × {rows} 格｜每格一豆｜0 留空｜逐格真实色号｜{status_label}',font=ImageFont.truetype(str(font_path),21),fill='#755362')
+    info=ImageFont.truetype(str(font_path),21)
+    draw.text((left,23),f'初柒 CHU QI / {work_id}',font=headline,fill='#583045')
+    display_title=title
+    while display_title and draw.textlength(display_title, font=info)>width-2*left-24:
+        display_title=display_title[:-1]
+    if display_title!=title:
+        display_title+='…'
+    draw.text((left,72),display_title,font=info,fill='#583045')
+    draw.text((left,108),f'{cols} × {rows} 格｜每格一豆｜0 留空｜{status_label}',font=info,fill='#755362')
     for y,row in enumerate(matrix):
         for x,entry in enumerate(row):
             rgb=(244,243,240) if entry['code']=='EMPTY' else tuple(bytes.fromhex(entry['matched_hex'].lstrip('#')))
@@ -25,17 +37,35 @@ def render_construction(matrix,outfile,font_path,work_id,title,cell=36,status_la
             if box[2]-box[0]>cell-4:raise ValueError("色号超出格宽，请增大格子")
             draw.text((x0+(cell-box[2]-box[0])/2,y0+(cell-box[3]-box[1])/2),text,font=font,fill=color)
     for x in range(cols+1):
-        draw.line((left+x*cell,top,left+x*cell,top+rows*cell),fill='#5E4953' if x%10==0 else '#B9AEAF',width=2 if x%10==0 else 1)
-        if x<cols:draw.text((left+x*cell+cell/2,top-18),str(x+1),font=label,fill='#5E4953',anchor='mm')
+        major=(col_start-1+x)%10==0 or x in (0,cols)
+        draw.line((left+x*cell,top,left+x*cell,top+rows*cell),fill='#5E4953' if major else '#B9AEAF',width=2 if major else 1)
+        if x<cols:
+            for label_y in (top-18,top+rows*cell+14):
+                draw.text((left+x*cell+cell/2,label_y),str(col_start+x),font=label,fill='#5E4953',anchor='mm')
     for y in range(rows+1):
-        draw.line((left,top+y*cell,left+cols*cell,top+y*cell),fill='#5E4953' if y%10==0 else '#B9AEAF',width=2 if y%10==0 else 1)
-        if y<rows:draw.text((left-25,top+y*cell+cell/2),str(y+1),font=label,fill='#5E4953',anchor='mm')
+        major=(row_start-1+y)%10==0 or y in (0,rows)
+        draw.line((left,top+y*cell,left+cols*cell,top+y*cell),fill='#5E4953' if major else '#B9AEAF',width=2 if major else 1)
+        if y<rows:
+            for label_x in (left-25,left+cols*cell+25):
+                draw.text((label_x,top+y*cell+cell/2),str(row_start+y),font=label,fill='#5E4953',anchor='mm')
     # The visible watermark belongs outside the cell colors and code glyphs.
     footer=top+rows*cell+35
-    draw.text((left,footer),'初柒制图 · 账号117148516 · 未经授权禁止转载、搬运及商用',font=ImageFont.truetype(str(font_path),22),fill='#755362')
-    draw.text((left,footer+40),'色块及色号取自同一矩阵。色值依据 MARD 附件参考色板。',font=ImageFont.truetype(str(font_path),18),fill='#755362')
+    brand='初柒原创' if original else '初柒制图'
+    draw.text((left,footer),f'{brand} · 账号117148516 · 未经授权禁止转载、搬运及商用',font=ImageFont.truetype(str(font_path),18),fill='#755362')
+    draw.text((left,footer+35),'色块及色号取自同一矩阵。色值依据 MARD 附件参考色板。',font=ImageFont.truetype(str(font_path),18),fill='#755362')
+    if color_counts is not None:
+        legend=ImageFont.truetype(str(font_path),15)
+        draw.text((left,footer+68),f'本板 {sum(color_counts.values())} 颗 · {len(color_counts)} 色',font=legend,fill='#583045')
+        rgb_by_code={entry['code']:tuple(bytes.fromhex(entry['matched_hex'].lstrip('#')))
+                     for row in matrix for entry in row if entry['code']!='EMPTY'}
+        for i,(code,count) in enumerate(color_counts.items()):
+            x=left+(i%legend_columns)*114
+            y=footer+98+(i//legend_columns)*30
+            draw.rectangle((x,y+3,x+11,y+14),fill=rgb_by_code[code],outline='#9F9196')
+            draw.text((x+17,y),f'{code} {count}',font=legend,fill='#583045')
     outfile=Path(outfile);outfile.parent.mkdir(parents=True,exist_ok=True);image.save(outfile)
-    return {'path':str(outfile),'left':left,'top':top,'cell':cell,'rows':rows,'cols':cols,'watermark_outside_grid':True}
+    return {'path':str(outfile),'left':left,'top':top,'cell':cell,'rows':rows,'cols':cols,
+            'row_start':row_start,'col_start':col_start,'watermark_outside_grid':True}
 
 
 def verify_construction(matrix,path,geometry,font_path):

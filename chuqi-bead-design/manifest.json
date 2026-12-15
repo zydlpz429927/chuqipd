@@ -1,8 +1,8 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "package_id": "CHUQI-SKILL-V5.4",
-  "version": "5.4",
+  "package_id": "CHUQI-SKILL-V5.5",
+  "version": "5.5",
   "date": "2026-12-15",
   "entrypoint": "SKILL.md",
   "copyright": "初柒编写内容未经授权禁止转载、搬运及商用；外部作品权利归各自权利人",
@@ -12,13 +12,13 @@
     "*.pyc",
     "*.pyo"
   ],
-  "preserved_data_and_python_files": 21,
+  "preserved_data_and_python_files": 20,
   "research": {
     "creator_records": 12,
     "source_entries": 14,
     "complete_portfolio_review": false,
     "model_training_performed": false,
-    "new_method_source_groups": 0,
+    "new_method_source_groups": 11,
     "actual_case_root_cause_review": true,
     "direct_external_code_copied": false
   },
@@ -29,7 +29,7 @@
     "runtime_performance": "not_measured",
     "default_network_mode": "local_default",
     "last_program_regression": {
-      "version": "5.4",
+      "version": "5.5",
       "passed": 84,
       "rerun_in_this_update": true
     },
@@ -37,6 +37,12 @@
     "original_approval_workflow": "scenarios_reviewed",
     "guided_conversation": "scenarios_reviewed",
     "web_similarity_and_design_quality": "scenarios_reviewed",
+    "construction_boards": {
+      "boards": 4,
+      "checked_cells": 2436,
+      "a4_pages_viewed": 5,
+      "physical_test": false
+    },
     "locked_pixel_examples": {
       "version": "5.0",
       "images": 3,
@@ -60,8 +66,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 8263,
-      "sha256": "818783bf1b4c5f48a092161bb42c4e1e45cf393bce5a1d944c1c1faa6ee54c55"
+      "bytes": 8821,
+      "sha256": "d4a48e1135272afdcf0e3316bd47186fa8cc7133a328c4fbea73a561da593411"
     },
     {
       "path": "database/MARD_221色号主表_V1.0.csv",
@@ -179,14 +185,19 @@
       "sha256": "95c5f5e4f7c35346003e0a0d23472625e0482e64d2f819d50ff3b3b39ec88e8b"
     },
     {
+      "path": "modules/prepare_construction.py",
+      "bytes": 12424,
+      "sha256": "a9dcf78913df6bf04afd611586042322baa72677370f7b83564c0fcd886c1ef9"
+    },
+    {
       "path": "modules/prompt_routes.py",
       "bytes": 2379,
       "sha256": "aafe20b639a51b7aa3ca441aa5d9aacafc746f56d226b6f048be4edf50bd6521"
     },
     {
       "path": "modules/render_construction.py",
-      "bytes": 4466,
-      "sha256": "539041b23009170aecce1b76b10c353ec877626853db88e34c871e4bbf2fa779"
+      "bytes": 6047,
+      "sha256": "09fe960c2f12fd4128b9af8b8eaf6819aad80bbf72def4f6209f96ff29180e9e"
     },
     {
       "path": "modules/source_grounded.py",
@@ -215,8 +226,8 @@
     },
     {
       "path": "modules/模块说明.md",
-      "bytes": 2967,
-      "sha256": "57e86046a9da19d0cd609b5f4d0f4e71ee8ff9cbf1ee580a25a6ef8fe4b54844"
+      "bytes": 3334,
+      "sha256": "56f9de07e31c7a859526b3c6372b68cedb77ffa17765e7667359e0ee1aea343a"
     },
     {
       "path": "modules/豆好拼适配测试协议_V1.0.md",
@@ -280,8 +291,8 @@
     },
     {
       "path": "prompts/12_最终自检与返工_重建版.md",
-      "bytes": 2160,
-      "sha256": "1d6d667d592941f16798bc56e95e64c611df3578c045c611cf7b73d3bf2e602d"
+      "bytes": 2364,
+      "sha256": "15b8ed1933928eecc07d2fc28f4e2f231d718d07ab58d0f0151d329b1c615438"
     },
     {
       "path": "prompts/13_负面提示词_通用.md",
@@ -290,8 +301,8 @@
     },
     {
       "path": "prompts/14_豆包通用完整提示词_重建版.md",
-      "bytes": 7155,
-      "sha256": "016b6ff244192badb3a55634339c7339404b71c5ad32699b23d6c36fb87af193"
+      "bytes": 7657,
+      "sha256": "81c379daa91f2eacc717dec2058c66e86efbcc3e37ddf22d6673b7f3f377d528"
     },
     {
       "path": "prompts/15_即梦可灵等图像模型适配说明.md",
@@ -317,6 +328,11 @@
       "path": "README.md",
       "bytes": 1099,
       "sha256": "84f4686e53503e215d0b168d8abed49b044184293478f25a38b803bb728c761e"
+    },
+    {
+      "path": "references/build-preparation.md",
+      "bytes": 3514,
+      "sha256": "98db33a7bf3344e96be9d9ee399ea0509097bce9a39cfc3e03c96daba5cd44a1"
     },
     {
       "path": "references/creator-source-ledger.json",
@@ -389,19 +405,24 @@
       "sha256": "f809586341f57cd7ae3f86d3d91302e755dad13e7ca67ccd29210f315f4cad88"
     },
     {
+      "path": "references/research-2026-12-15-construction.md",
+      "bytes": 2866,
+      "sha256": "81be90e948d1d9c8d926be278e4694e85213b95e99f85d94dc5323e6728855e7"
+    },
+    {
       "path": "references/source-supported-production.md",
       "bytes": 5413,
       "sha256": "ddc2d2888f88dbe752faf5f34f264ccfba09fedfac9a1f2fe53d2fa517c3f885"
     },
     {
       "path": "references/user-conversation.md",
-      "bytes": 6564,
-      "sha256": "5d4250efe37da04922357e3beeba7643c328db8300174bd55acd5438eaf4c860"
+      "bytes": 6747,
+      "sha256": "e1372410da583d4ef1002c6bf14ffeeec2c88e7bd9b4c0bfc1a04e79715ed2ae"
     },
     {
       "path": "SKILL.md",
-      "bytes": 26767,
-      "sha256": "f90a53a338b30a7048eb96453de49e13d06377df1e40b0e2f897baf43575ca6b"
+      "bytes": 27730,
+      "sha256": "a107bed3ed3cae2e64d7b3c5337256a0d11ae18b49e39cb5f33fb29648c1e8d5"
     },
     {
       "path": "tests/test_detail_preservation.py",
@@ -432,6 +453,11 @@
       "path": "tests/test_originality_guard.py",
       "bytes": 7450,
       "sha256": "b2daaabcccd189ea589a7d14c60dff3cadcbfe916d6ebb8db79d48c2ee5cca7d"
+    },
+    {
+      "path": "tests/test_prepare_construction.py",
+      "bytes": 4126,
+      "sha256": "72c05470ecbe8959baa2b485009955b7877e8349e598422ebe34457c6bf31ef8"
     },
     {
       "path": "tests/test_source_grounded.py",
@@ -529,14 +555,19 @@
       "sha256": "3cbc6c15c29cfdb8d96ea598d1c261296dc931fc9494d4e17a363651840eca3a"
     },
     {
+      "path": "tests/V5.5_验证记录_2026-12-15.md",
+      "bytes": 1092,
+      "sha256": "1ffb4165c05ee19f1d0f4e54c04b5360c6a0ed938ac9e58115a75e97aa882509"
+    },
+    {
       "path": "tests/验收测试集.md",
       "bytes": 1601,
       "sha256": "4c19f40c02e0bf1d5813351b19e38c24c3cc9a1d905d459edcca17b5f0bf389a"
     },
     {
       "path": "安装与调用说明.md",
-      "bytes": 6146,
-      "sha256": "7c88a9e2e9129b5e3bb65fb1bb2962bf95d4b7f841ce3c585c8169df384a3bc5"
+      "bytes": 6703,
+      "sha256": "907eae4477a8a178223d4d00cb90ac6d5a03606fc8028dd9cfc6009a91a97a85"
     }
   ]
 }
