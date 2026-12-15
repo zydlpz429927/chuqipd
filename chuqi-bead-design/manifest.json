@@ -1,8 +1,8 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "package_id": "CHUQI-SKILL-V5.6",
-  "version": "5.6",
+  "package_id": "CHUQI-SKILL-V5.7",
+  "version": "5.7",
   "date": "2026-12-15",
   "entrypoint": "SKILL.md",
   "copyright": "初柒编写内容未经授权禁止转载、搬运及商用；外部作品权利归各自权利人",
@@ -12,7 +12,7 @@
     "*.pyc",
     "*.pyo"
   ],
-  "preserved_data_and_python_files": 23,
+  "preserved_data_and_python_files": 18,
   "research": {
     "creator_records": 12,
     "source_entries": 14,
@@ -29,12 +29,13 @@
     "runtime_performance": "not_measured",
     "default_network_mode": "local_default",
     "last_program_regression": {
-      "version": "5.6",
-      "passed": 89,
+      "version": "5.7",
+      "passed": 93,
       "rerun_in_this_update": true
     },
     "asset_use_workflow": "scenarios_reviewed",
     "attachment_review_workflow": "scenarios_reviewed",
+    "attachment_byte_input": "cli_and_api_tested",
     "original_approval_workflow": "scenarios_reviewed",
     "guided_conversation": "scenarios_reviewed",
     "web_similarity_and_design_quality": "scenarios_reviewed",
@@ -67,8 +68,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 9171,
-      "sha256": "6644d47186361188ad4deb438c85484a9243eeeb428179e669f5cb50ad5f2449"
+      "bytes": 9580,
+      "sha256": "ede8e37e071e0162cb13b7d0b0650f7ff02d67b48cc361a0d785ece81aa12792"
     },
     {
       "path": "database/MARD_221色号主表_V1.0.csv",
@@ -166,9 +167,14 @@
       "sha256": "63f031745b7b3098b5bea6a5646d1cba451de101a0f0d6f667b72cf55a3cc3c5"
     },
     {
+      "path": "modules/image_input.py",
+      "bytes": 711,
+      "sha256": "de4b83e8fff0b85479093b43fc50eddb7927375542347e15acfbfa9829589ac9"
+    },
+    {
       "path": "modules/image_to_bead_matrix.py",
-      "bytes": 19336,
-      "sha256": "13bd8e014d53b217bda34b85616b89723af98f839416a106448f07552602777c"
+      "bytes": 19671,
+      "sha256": "6006ff4e046e6199ba4abe6e27f2bbf76ca5244ddc55cbc8b058b5ff6c303c11"
     },
     {
       "path": "modules/mard_color_matcher.py",
@@ -202,8 +208,8 @@
     },
     {
       "path": "modules/source_grounded.py",
-      "bytes": 9297,
-      "sha256": "bbfcf508fda0ec5c5be0326a4024537b7cdc8178116020a4c2c64c87081df76e"
+      "bytes": 9332,
+      "sha256": "bbe49024da2230bf5e25b59069a59b2457d794f761a2d2334f3a2fd350e50809"
     },
     {
       "path": "modules/V1.1_颜色匹配引擎研发记录.md",
@@ -217,8 +223,8 @@
     },
     {
       "path": "modules/verify_delivery.py",
-      "bytes": 11509,
-      "sha256": "140f3571a8c5d8f9c1e7b706ed0950b78e108aa9fcbfd266a621c48f54ba1b88"
+      "bytes": 11717,
+      "sha256": "4fc9f2a8288173ca9b57face928be6c6a49f86c59004d58ee20c521192b1b7de"
     },
     {
       "path": "modules/原创查重助手说明.md",
@@ -227,8 +233,8 @@
     },
     {
       "path": "modules/模块说明.md",
-      "bytes": 3334,
-      "sha256": "56f9de07e31c7a859526b3c6372b68cedb77ffa17765e7667359e0ee1aea343a"
+      "bytes": 3645,
+      "sha256": "189f084bad567c802d246fece6352e55ce79d843f4ae9f4611f8446d3155f313"
     },
     {
       "path": "modules/豆好拼适配测试协议_V1.0.md",
@@ -237,8 +243,8 @@
     },
     {
       "path": "prompts/01_用户图片分析与保护_重建版.md",
-      "bytes": 2839,
-      "sha256": "83906cb228d9776fd6a7018a5d2117673c93d5d12f606a29390806a331a87cf8"
+      "bytes": 2972,
+      "sha256": "af412be050bd3f6aa18962b9399f71ea0ca56e8f7446ce8123d17448a481dd52"
     },
     {
       "path": "prompts/02_低清图片预处理_重建版.md",
@@ -302,8 +308,8 @@
     },
     {
       "path": "prompts/14_豆包通用完整提示词_重建版.md",
-      "bytes": 8214,
-      "sha256": "1690a6fb912f5244add2ce48dcb8473536747615bde204a18b58e56c2a33f2c3"
+      "bytes": 8527,
+      "sha256": "76844356e13665a44dc1d904b451e7b3869fdec133749caa1215d4f800f31835"
     },
     {
       "path": "prompts/15_即梦可灵等图像模型适配说明.md",
@@ -329,6 +335,11 @@
       "path": "README.md",
       "bytes": 1099,
       "sha256": "84f4686e53503e215d0b168d8abed49b044184293478f25a38b803bb728c761e"
+    },
+    {
+      "path": "references/attachment-intake.md",
+      "bytes": 2399,
+      "sha256": "a493741f63f8f678f08f18be4f20e2ef953a939653e7700d4e6a21b6ce8fd496"
     },
     {
       "path": "references/build-preparation.md",
@@ -387,8 +398,8 @@
     },
     {
       "path": "references/platform-adaptation.md",
-      "bytes": 5416,
-      "sha256": "93d985a96a1b92eb5ece73815dc53e4400cea5310142912b55102e2d9dc610be"
+      "bytes": 5538,
+      "sha256": "ea68c52d9b5c83ea82bdd3cc1f508ae8d3a3fed4b8071db80f8e19f0837daae9"
     },
     {
       "path": "references/research-2026-12-08.md",
@@ -412,18 +423,18 @@
     },
     {
       "path": "references/source-supported-production.md",
-      "bytes": 5413,
-      "sha256": "ddc2d2888f88dbe752faf5f34f264ccfba09fedfac9a1f2fe53d2fa517c3f885"
+      "bytes": 5728,
+      "sha256": "0a19cd586ba0d13b562657b384ddd34a6e7e0691ee3ff4cb34ee4b0e95280e53"
     },
     {
       "path": "references/user-conversation.md",
-      "bytes": 7188,
-      "sha256": "c29ed02a2704f64daba867cc7a3051334bea0eaa89e0954017a9cba18cd7fd0a"
+      "bytes": 7488,
+      "sha256": "a55df2cc6b8d63df374657393fa8f528842f4675ef3f74d2055eaf55f3e00bc2"
     },
     {
       "path": "SKILL.md",
-      "bytes": 28924,
-      "sha256": "46b2682e45f25b76d6366d4811e0942969a28af116f4837290b95bb2c6919b24"
+      "bytes": 29160,
+      "sha256": "278b3589df86c85526ccf6d5e61a79baf5ca95ef343bf4bba221be6ae489735f"
     },
     {
       "path": "tests/test_detail_preservation.py",
@@ -432,13 +443,13 @@
     },
     {
       "path": "tests/test_image_to_matrix.py",
-      "bytes": 1232,
-      "sha256": "ada9c48e57be2ac68e3251c96813d84eeb398cd453b13cb2f82053bfc9b65526"
+      "bytes": 4289,
+      "sha256": "3708ad58dc3f0a2999aaf99661fc642e6bf41f855a73ace0069239a1fa9f7797"
     },
     {
       "path": "tests/test_locked_delivery.py",
-      "bytes": 10907,
-      "sha256": "5c34045a078e913f30d844ee60925c6fb0bb0b4a909cbffd5df68b4038b57bb1"
+      "bytes": 11793,
+      "sha256": "dfdb1de840f410928f7812c29a31beeeb821c537ab8538a4d84c5f88557648f5"
     },
     {
       "path": "tests/test_locked_original_series.py",
@@ -566,14 +577,19 @@
       "sha256": "bf4abb5565d92faf17263f0474884b3bfb7fc5ee61dc829164661afb24bcf8a7"
     },
     {
+      "path": "tests/V5.7_验证记录_2026-12-15.md",
+      "bytes": 1091,
+      "sha256": "705b442c9562d3bab8b15a5b64a127732b94131891bfdf3377985da5afeeebfb"
+    },
+    {
       "path": "tests/验收测试集.md",
       "bytes": 1601,
       "sha256": "4c19f40c02e0bf1d5813351b19e38c24c3cc9a1d905d459edcca17b5f0bf389a"
     },
     {
       "path": "安装与调用说明.md",
-      "bytes": 6948,
-      "sha256": "27d5b0887c526e10b2a99a82a15b8143ed9d3c30ba68dce07812d6202a50c007"
+      "bytes": 7369,
+      "sha256": "df0e8125f9301a3b22ecd1360c0f694dcd856b9625e08b8e5b0ef5ea32f5d0ab"
     }
   ]
 }

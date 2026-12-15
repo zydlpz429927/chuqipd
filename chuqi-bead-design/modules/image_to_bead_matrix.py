@@ -11,7 +11,10 @@ import argparse, csv, json, math, hashlib, copy
 from collections import Counter
 from pathlib import Path
 from PIL import Image, ImageDraw
+from image_input import image_argument, open_image, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
+
+PIPELINE_VERSION = "5.7"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -19,7 +22,7 @@ def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
         raise ValueError("行列数必须为正整数")
     if fit not in ("contain", "stretch"):
         raise ValueError("fit必须为contain或stretch")
-    with Image.open(image_path) as source:
+    with open_image(image_path) as source:
         im = source.convert("RGBA")
     if sampling in ("exact", "locked"):
         # Only a real, uniformly scaled pixel master can be read one cell at a time.
@@ -257,7 +260,7 @@ def render_preview(matrix, counts, outdir, stem="chuqi_pattern", cell=16):
 
 def main():
     ap=argparse.ArgumentParser()
-    ap.add_argument("--image",required=True)
+    ap.add_argument("--image",required=True,help="本地图片路径，或用 - 读取输入流中的原始附件图片")
     ap.add_argument("--database",required=True)
     ap.add_argument("--cols",type=int,required=True)
     ap.add_argument("--rows",type=int,required=True)
@@ -276,15 +279,18 @@ def main():
     args=ap.parse_args()
     if args.cols<1 or args.rows<1:
         ap.error("行列数必须为正整数")
-    digest=lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    source_sha, database_sha = digest(args.image), digest(args.database)
+    try:
+        source = image_argument(args.image)
+        source_sha, database_sha = sha256_input(source), sha256_input(args.database)
+    except (ValueError, OSError) as exc:
+        ap.error(str(exc))
     if args.background_policy and args.sampling!='palette_vote':ap.error('背景策略仅用于palette_vote，其他候选不能静默忽略背景设置')
     try:
         background=json.loads(Path(args.background_policy).read_text(encoding="utf-8")) if args.background_policy else None
     except (ValueError,OSError) as exc:ap.error(str(exc))
     try:
-        matrix=build_matrix(args.image,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors)
-    except ValueError as exc:
+        matrix=build_matrix(source,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors)
+    except (ValueError, OSError) as exc:
         ap.error(str(exc))
     if args.corrections:
         if args.sampling in ("exact","locked"):
@@ -301,15 +307,18 @@ def main():
         try:
             features=json.loads(Path(args.feature_policy).read_text(encoding='utf-8'))
             if not isinstance(features,list):raise ValueError('细节策略必须为已观察细节的列表')
-            with Image.open(args.image) as original:source_size=original.size
+            with open_image(source) as original:source_size=original.size
             for feature in features:
                 if args.allowed_codes and any(c!='EMPTY' and c not in args.allowed_codes for c in feature.get('codes',[])):
                     raise ValueError('细节投影不可超出锁定色板')
                 matrix=preserve_source_feature(matrix,args.database,source_size,feature,fit=args.fit)
         except (ValueError,KeyError,TypeError) as exc:ap.error(str(exc))
-    if digest(args.image) != source_sha or digest(args.database) != database_sha:
-        ap.error("转换期间原图或数据库发生变化，停止导出")
-    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":"5.0","producer_sha256":digest(__file__)}
+    try:
+        if sha256_input(source) != source_sha or sha256_input(args.database) != database_sha:
+            ap.error("转换期间原图或数据库发生变化，停止导出")
+    except OSError as exc:
+        ap.error(str(exc))
+    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":PIPELINE_VERSION,"producer_sha256":sha256_input(__file__)}
     csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
     png=render_preview(matrix,counts,args.out,args.stem)
     pattern=render_pattern_preview(matrix,args.out,args.stem)
@@ -327,7 +336,7 @@ def main():
         construction={'path':str(construction_path),'geometry':geometry,'check':check}
     print(json.dumps({"csv":str(csvp),"json":str(jsonp),"preview":str(png),
                       "pattern_preview":str(pattern),
-                      "construction":construction,"pipeline_version":"5.0","pure_pattern":str(pure) if pure else None,
+                      "construction":construction,"pipeline_version":PIPELINE_VERSION,"pure_pattern":str(pure) if pure else None,
                       "rows":args.rows,"cols":args.cols,"counts":counts,
                       "fit":args.fit,"matrix_sha256":matrix_fingerprint(matrix),
                       "visual_detail_status":"not_reviewed","delivery_status":"technical_preview_only"},

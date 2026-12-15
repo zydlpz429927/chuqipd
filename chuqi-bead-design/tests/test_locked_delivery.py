@@ -2,6 +2,7 @@
 import copy
 import csv
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -60,6 +61,20 @@ class LockedDelivery(unittest.TestCase):
     def test_source_changed_blocks(self):
         Image.new("RGBA",(4,2),(0,0,0,255)).save(self.source)
         self.assertEqual(self.check()["status"],"blocked")
+
+    def test_verify_cli_accepts_original_attachment_without_file_path(self):
+        source_bytes = self.source.read_bytes()
+        self.source.unlink()
+        report = self.dir / "report.json"
+        command = [sys.executable, "-X", "utf8", str(ROOT / "modules/verify_delivery.py"),
+                   "--matrix", str(self.json), "--csv", str(self.csv), "--pattern", str(self.png),
+                   "--source", "-", "--database", str(self.db), "--review", str(self.review),
+                   "--report", str(report)]
+        subprocess.run(command, input=source_bytes, capture_output=True, check=True)
+        result = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(result["status"], "scoped_checks_passed")
+        self.assertEqual(result["source_sha256"], self.record["source_sha256"])
+        self.assertFalse(self.source.exists())
 
     def test_palette_changed_blocks(self):
         self.db.write_text(self.db.read_text(encoding="utf-8")+" ",encoding="utf-8")

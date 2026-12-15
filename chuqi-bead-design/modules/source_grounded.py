@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 from PIL import Image, ImageDraw
+from image_input import open_image
 from mard_color_matcher import load_palette, nearest_colors
 
 
@@ -62,7 +63,7 @@ def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=
         if not requested or requested-{p['code'] for p in palette}:raise ValueError("锁定色板为空或含待核对色号")
         palette=[p for p in palette if p['code'] in requested]
     if not palette:raise ValueError("无真实可用色值")
-    with Image.open(image_path) as raw:source=raw.convert("RGBA")
+    with open_image(image_path) as raw:source=raw.convert("RGBA")
     empty=empty_mask(source,background)
     rgb=source.convert("RGB")
     # Quantization is internal source segmentation; output codes remain database-only.

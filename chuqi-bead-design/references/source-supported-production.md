@@ -24,6 +24,8 @@ python modules/image_to_bead_matrix.py --image approved_original.png --database 
 
 104和列出的色号只是示例，必须服从本次已确认需求。生成JSON记录实际pipeline_version及生产模块哈希；本地目录名称写着V4.8不等于与GitHub同名版本代码一致。升级时完整替换安装包，保留用户项目原文件，避免把旧外部grid/data脚本当作新版入口继续使用。
 
+聊天附件可由当前平台的读取工具直接提供。收到原始字节时使用 `--image -` 从二进制输入流读取，质检用 `--source -` 传入同一原始附件数据，参照 [附件读取](attachment-intake.md)。只有聊天预览时先完成可见内容分析，保留精确转格待处理。
+
 ## 背景和白豆分开
 
 `--background-policy` 见 [策略模板](../examples/源图生产策略模板.json)。默认alpha只按真实透明处理。已确认白底为外部背景时可用border_nearwhite，只移除与边界相连的近白区域，保留封闭的白脸和白爪。确认是全部白色镂空的剪纸图时才用all_nearwhite。内部窗孔可登记实际白色像素种子，程序拒绝把非白种子作为橡皮擦。

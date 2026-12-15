@@ -6,17 +6,13 @@ brand-layout verification or a legal/originality certificate. No network or gene
 from __future__ import annotations
 import argparse
 import csv
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 from PIL import Image
+from image_input import image_argument, open_image, sha256_input as sha
 from image_to_bead_matrix import matrix_fingerprint,build_matrix
 from mard_color_matcher import load_palette
-
-
-def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def require(condition, message):
@@ -113,7 +109,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(all(isinstance(i,str) for i in ids),"细节编号格式无效")
         require(len(ids)==len(required) and len(set(ids))==len(ids) and set(ids)==set(required),"关键特征有漏检或重复")
         require(not review.get("accepted_simplifications"),"有接受简化项，只能按简化交付，不能通过严格保真门禁")
-        with Image.open(source_path) as original:
+        with open_image(source_path) as original:
             width,height=original.size
         for feature in features:
             require(feature.get("status")=="passed","关键细节失败、未核对或仅声称已修补")
@@ -149,14 +145,19 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
 
 def main():
     ap=argparse.ArgumentParser(description="初柒正式制图前的限定范围一致性门禁")
-    for name in ("matrix","csv","pattern","source","database","review","report"):
+    for name in ("matrix","csv","pattern","database","review","report"):
         ap.add_argument("--"+name,required=True)
+    ap.add_argument("--source",required=True,help="本地原图路径，或用 - 读取输入流中的原始附件图片")
     ap.add_argument("--strict-original",action="store_true",help="一比一正式交付检查，要求锁定原图、纯净图和实际施工图")
     ap.add_argument("--construction")
     ap.add_argument("--font")
     ap.add_argument("--cell-size",type=int,default=36)
     args=ap.parse_args()
-    result=verify(args.matrix,args.csv,args.pattern,args.source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size)
+    try:
+        source = image_argument(args.source)
+    except (ValueError, OSError) as exc:
+        ap.error(str(exc))
+    result=verify(args.matrix,args.csv,args.pattern,source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size)
     Path(args.report).parent.mkdir(parents=True,exist_ok=True)
     Path(args.report).write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
