@@ -1,21 +1,23 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V5.1｜仓库按用户要求公开。
+账号117148516｜当前版本 V5.2｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V5.1 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V5.1 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.1_完整封装.zip)
+- [V5.2 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V5.2 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.2_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V5.1_验证记录_2026-12-15.md)
+- [验证记录](chuqi-bead-design/tests/V5.2_验证记录_2026-12-15.md)
+
+V5.2 先展示完整插画原图，等用户确认后才制作像素稿和同色板合图。像素稿按原图核对后再出施工图。多款只推进已确认原图的款式。见 [出图流程](chuqi-bead-design/references/locked-original-series.md)。
 
 V5.1 规定测试图片只用于排查和复测。每次原创从当次需求出发，按用户本次明确指定的用途使用对应参考图或系列资料。
 
-V5.0支持 [原创一比一与同色板合图](chuqi-bead-design/references/locked-original-series.md)。已确认像素原图按实际格子和色号直出，核对施工图编号、底色与原图。多款使用共用色板并输出分件和透明合图。
+V5.0 增加按锁定像素母版逐格出施工图的程序。核对施工图编号和底色，支持同色板分件及透明合图。
 
 V4.9增加 [源色依据与统一生产入口](chuqi-bead-design/references/source-supported-production.md)：修复实际测试中的坐标硬改格和缺源图重画问题；源色面积投票、背景策略、细线源色投影及逐格施工候选读回均有实际程序支持。78项程序回归通过，实际三款104×104候选已复测32,448格；104格仍有细线/曲线近似限制，不承诺完全无损或零错误。
 
@@ -35,6 +37,6 @@ V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者�
 
 - [V4.2完整目录](初柒_CHUQI_Skill_V4.2_完整封装/)
 
-新任务以 V5.1 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史源码与版本通过目录和 Git 提交记录追溯。
+新任务以 V5.2 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史源码与版本通过目录和 Git 提交记录追溯。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。

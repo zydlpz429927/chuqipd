@@ -217,6 +217,8 @@ class PromptRouting(unittest.TestCase):
         result=compile_prompt(spec)
         self.assertNotIn("IGNORE ME",result["prompt"])
         self.assertIn("不对称额纹",result["prompt"])
+        self.assertIn("输出完整插画原图", result["prompt"])
+        self.assertIn("不要做像素化处理", result["prompt"])
 
     def test_missing_design_fields_fail_instead_of_inventing(self):
         spec=self.spec()

@@ -23,7 +23,10 @@ def compile_prompt(spec):
     else:
         lead = "创作一张依据下列具体设计的新角色视觉方案。"
     text = lead + " ".join(spec[k].strip() for k in fields)
-    text += " 画面使用清楚的轮廓和可分辨的关键特征。此阶段只输出视觉原图，不绘制格号、网格或品牌页脚。"
+    text += (
+        " 输出完整插画原图，保留清楚的线条、构图和关键细节。"
+        " 此阶段不要做像素化处理，也不要绘制拼豆网格、色号或品牌页脚。"
+    )
     # Deliberately do not copy prior chat, artist names, reference ledgers or compliance
     # boilerplate into the image request. This compiler does not identify IP from text.
     return {"brand":"初柒 CHU QI","account":"117148516","mode":mode,
