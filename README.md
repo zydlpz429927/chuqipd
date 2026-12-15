@@ -1,17 +1,19 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V5.5｜仓库按用户要求公开。
+账号117148516｜当前版本 V5.6｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V5.5 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V5.5 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.5_完整封装.zip)
+- [V5.6 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V5.6 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.6_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V5.5_验证记录_2026-12-15.md)
+- [验证记录](chuqi-bead-design/tests/V5.6_验证记录_2026-12-15.md)
+
+V5.6 要求有图任务先 [逐张查看附件](chuqi-bead-design/prompts/01_用户图片分析与保护_重建版.md)，按每张图的用途与用户指定的保留、修改、禁改要求出图。实际成稿逐项核对，偏离先修再展示。
 
 V5.5 补充 [制作规格、连接检查与分板](chuqi-bead-design/references/build-preparation.md)。无底板挂件可定位孤立豆与单格连接，大图按实板出总览、每板坐标和用量、施工 PNG 与可选 A4 PDF。原图确认后的实际格数和用色按需要对比。公开来源和对照结果见 [研究记录](chuqi-bead-design/references/research-2026-12-15-construction.md)。
 
@@ -39,6 +41,6 @@ V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者�
 
 逐格色号、原图交付、初柒品牌展示、豆好拼纯净导入规则及 MARD 221 原始资料继续保留。H1仍待核对。未实测的平台出图与豆好拼导入不写成通过；本包不提供全网无同款或版权认证。
 
-新任务以 V5.5 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史版本通过 Git 提交记录追溯。
+新任务以 V5.6 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史版本通过 Git 提交记录追溯。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。
