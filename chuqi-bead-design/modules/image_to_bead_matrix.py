@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse, csv, json, math, hashlib, copy
 from collections import Counter
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from mard_color_matcher import load_palette, nearest_colors
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
@@ -21,7 +21,7 @@ def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
         raise ValueError("fit必须为contain或stretch")
     with Image.open(image_path) as source:
         im = source.convert("RGBA")
-    if sampling == "exact":
+    if sampling in ("exact", "locked"):
         # Only a real, uniformly scaled pixel master can be read one cell at a time.
         if im.width % cols or im.height % rows or im.width // cols != im.height // rows:
             raise ValueError("exact要求原生像素母版或等倍整数放大图，不能将普通插画声称为逐格无损")
@@ -59,6 +59,8 @@ def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit=
             raise ValueError("palette_vote是源色分区投票，不提供单格自动色差保证；请实际审阅色板")
         from source_grounded import voted_matrix
         return voted_matrix(image_path,database_path,cols,rows,fit=fit,allowed_codes=allowed_codes,background=background,quantization_colors=quantization_colors)
+    if sampling == "locked" and (not allowed_codes or fit != "contain" or background is not None or max_delta_e00 is not None):
+        raise ValueError("locked要求明确的真实色号清单，不允许拉伸、去底或色差替换")
     small = sample_artwork(image_path, cols, rows, fit, sampling)
     palette = load_palette(database_path)
     if allowed_codes is not None:
@@ -69,18 +71,32 @@ def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit=
         palette = [p for p in palette if p["code"] in requested]
     if not palette:
         raise ValueError("数据库没有可用颜色值；不得自行生成或猜测色号。")
+    exact_colors = {}
+    if sampling == "locked":
+        for item in palette:
+            exact_colors.setdefault(item["rgb"], []).append(item)
     matches = {}
     matrix = []
     for y in range(rows):
         line = []
         for x in range(cols):
             r,g,b,a = small.getpixel((x,y))
+            if sampling == "locked" and a not in (0, 255):
+                raise ValueError(f"第{y+1}行第{x+1}列含半透明，需在锁定原稿前确定实体豆或留空")
             if a < alpha_threshold:
                 line.append({"row":y+1,"col":x+1,"code":"EMPTY","rgb":[r,g,b,a],"delta_e00":None})
             else:
                 key = (r,g,b)
                 if key not in matches:
-                    matches[key] = nearest_colors(key, palette, top_n=1)[0]
+                    if sampling == "locked":
+                        options = exact_colors.get(key, [])
+                        if len(options) != 1:
+                            problem = "锁定色板没有该RGB" if not options else "该RGB对应多个锁定色号"
+                            raise ValueError(f"第{y+1}行第{x+1}列{problem}，请明确原稿用色，不可代换或猜编号")
+                        chosen = options[0]
+                        matches[key] = {"色号": chosen["code"], "HEX": chosen["hex"], "ΔE00": 0, "验证状态": chosen["validation"]}
+                    else:
+                        matches[key] = nearest_colors(key, palette, top_n=1)[0]
                 match = matches[key]
                 if max_delta_e00 is not None and match["ΔE00"] > max_delta_e00:
                     raise ValueError(f"第{y+1}行第{x+1}列色差超限，需要调整真实色板或人工确认")
@@ -180,10 +196,8 @@ def export(matrix, outdir, stem="chuqi_pattern", provenance=None):
     json_path.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
     return flat_path, json_path, counts
 
-def render_pattern_preview(matrix, outdir, stem="chuqi_pattern", scale=8):
-    """Internal nearest-neighbor preview: no text or grid can hide the actual pixels."""
-    if type(scale) is not int or scale < 1:
-        raise ValueError("预览缩放必须为正整数")
+def pattern_pixels(matrix):
+    """Native one-pixel-per-bead image shared by pure exports and compositions."""
     rows, cols = len(matrix), len(matrix[0])
     im = Image.new("RGBA", (cols, rows), (0, 0, 0, 0))
     for y, row in enumerate(matrix):
@@ -191,6 +205,15 @@ def render_pattern_preview(matrix, outdir, stem="chuqi_pattern", scale=8):
             if cell["code"] != "EMPTY":
                 hx = cell["matched_hex"].lstrip("#")
                 im.putpixel((x, y), tuple(int(hx[i:i+2], 16) for i in (0, 2, 4)) + (255,))
+    return im
+
+
+def render_pattern_preview(matrix, outdir, stem="chuqi_pattern", scale=8):
+    """Internal nearest-neighbor preview: no text or grid can hide the actual pixels."""
+    if type(scale) is not int or scale < 1:
+        raise ValueError("预览缩放必须为正整数")
+    im = pattern_pixels(matrix)
+    cols, rows = im.size
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     path = outdir / f"{stem}_pattern_preview.png"
@@ -241,7 +264,7 @@ def main():
     ap.add_argument("--out",default="output")
     ap.add_argument("--stem",default="chuqi_pattern")
     ap.add_argument("--fit",choices=("contain","stretch"),default="contain",help="默认等比居中留空；stretch仅用于明确允许拉伸的兼容任务")
-    ap.add_argument("--sampling",choices=("box","nearest","exact","palette_vote"),default="box",help="插画可用palette_vote按源色面积投票；像素母版用exact")
+    ap.add_argument("--sampling",choices=("box","nearest","exact","palette_vote","locked"),default="box",help="一比一施工使用locked；其他模式可制作像素候选")
     ap.add_argument("--background-policy",help="palette_vote的显式背景策略JSON；默认只按alpha留空，不自动擦除白豆")
     ap.add_argument("--quantization-colors",type=int,default=128,help="palette_vote内部源色分区数，不是最终色号数")
     ap.add_argument("--feature-policy",help="palette_vote可选已观察细节JSON列表；只投影有真实源色支持的细线")
@@ -264,8 +287,8 @@ def main():
     except ValueError as exc:
         ap.error(str(exc))
     if args.corrections:
-        if args.sampling == "exact":
-            ap.error("exact逐格保留模式不能再改格；需修形时按候选模式重新审阅，不可仍称逐格无损")
+        if args.sampling in ("exact","locked"):
+            ap.error("逐格保留模式不能改格。先修订原图并重新锁定")
         try:
             payload=json.loads(Path(args.corrections).read_text(encoding="utf-8"))
             matrix=apply_cell_corrections(matrix,args.database,payload,allowed_codes=args.allowed_codes)
@@ -286,20 +309,25 @@ def main():
         except (ValueError,KeyError,TypeError) as exc:ap.error(str(exc))
     if digest(args.image) != source_sha or digest(args.database) != database_sha:
         ap.error("转换期间原图或数据库发生变化，停止导出")
-    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":"4.9","producer_sha256":digest(__file__)}
+    provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":"5.0","producer_sha256":digest(__file__)}
     csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
     png=render_preview(matrix,counts,args.out,args.stem)
     pattern=render_pattern_preview(matrix,args.out,args.stem)
+    pure=None
+    if args.sampling == "locked":
+        pure=Path(args.out)/f'{args.stem}_初柒_豆好拼纯净图.png'
+        pattern_pixels(matrix).save(pure)
     construction=None
     if args.construction_font:
         from render_construction import render_construction,verify_construction
         construction_path=Path(args.out)/f'{args.stem}_construction_candidate.png'
-        geometry=render_construction(matrix,construction_path,args.construction_font,args.stem,args.title)
+        status_label="锁定原图" if args.sampling=="locked" else "复核候选"
+        geometry=render_construction(matrix,construction_path,args.construction_font,args.stem,args.title,status_label=status_label)
         check=verify_construction(matrix,construction_path,geometry,args.construction_font)
         construction={'path':str(construction_path),'geometry':geometry,'check':check}
     print(json.dumps({"csv":str(csvp),"json":str(jsonp),"preview":str(png),
                       "pattern_preview":str(pattern),
-                      "construction":construction,"pipeline_version":"4.9",
+                      "construction":construction,"pipeline_version":"5.0","pure_pattern":str(pure) if pure else None,
                       "rows":args.rows,"cols":args.cols,"counts":counts,
                       "fit":args.fit,"matrix_sha256":matrix_fingerprint(matrix),
                       "visual_detail_status":"not_reviewed","delivery_status":"technical_preview_only"},

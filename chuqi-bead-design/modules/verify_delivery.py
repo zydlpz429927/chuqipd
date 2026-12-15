@@ -24,7 +24,8 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify(matrix_path, csv_path, pattern_path, source_path, database_path, review_path):
+def verify(matrix_path, csv_path, pattern_path, source_path, database_path, review_path, *,
+           strict_original=False, construction_path=None, font_path=None, cell_size=36):
     result={"brand":"初柒 CHU QI","account":"117148516","status":"blocked","errors":[],
             "scope":"matrix_csv_pattern_source_binding_and_manual_review_attestation",
             "semantic_fidelity":"human_review_not_automatically_proven",
@@ -57,15 +58,19 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(isinstance(provenance,dict),"原图锁定记录格式无效")
         require(provenance.get("source_sha256")==sha(source_path),"锁定原图已改变或缺少原图指纹")
         require(provenance.get("database_sha256")==sha(database_path),"色卡已改变或缺少色卡指纹")
-        require(provenance.get("sampling") in ("box","nearest","exact","palette_vote") and provenance.get("fit") in ("contain","stretch"),"缺少明确采样/适配模式，不能确定原图转换依据")
+        sampling=provenance.get("sampling")
+        require(sampling in ("box","nearest","exact","palette_vote","locked") and provenance.get("fit") in ("contain","stretch"),"缺少明确采样/适配模式，不能确定原图转换依据")
+        if strict_original:
+            require(sampling=="locked","一比一正式交付要求locked原图；插画缩格结果保留为候选")
+            require(construction_path and font_path,"必须提供实际施工PNG及所用字体，逐格核对色块与编号")
         allowed=provenance.get("allowed_codes")
         if allowed is not None:
             require(isinstance(allowed,list) and bool(allowed) and all(isinstance(c,str) and c in palette for c in allowed),"锁定色板无效")
             require(set(counts)<=set(allowed),"最终修补引入了锁定色板之外的颜色")
-        if provenance.get("sampling")=="exact":
-            baseline=build_matrix(source_path,database_path,cols,rows,fit=provenance["fit"],sampling="exact",allowed_codes=allowed,max_delta_e00=provenance.get("max_delta_e00"))
-            require(matrix_fingerprint(baseline)==fingerprint,"exact读格结果被改变，不能以人工审阅代替逐格一致")
-        if provenance.get("sampling")=="palette_vote":
+        if sampling in ("exact","locked"):
+            baseline=build_matrix(source_path,database_path,cols,rows,fit=provenance["fit"],sampling=sampling,allowed_codes=allowed,max_delta_e00=provenance.get("max_delta_e00"),background=provenance.get("background"))
+            require(matrix_fingerprint(baseline)==fingerprint,f"{sampling}读格结果被改变，不能以人工审阅代替逐格一致")
+        if sampling=="palette_vote":
             from source_grounded import voted_matrix,unsupported_cells
             baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128))
             conflicts=unsupported_cells(matrix,baseline)
@@ -82,6 +87,8 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             require(cell["code"]==target["code"] and (cell.get("matched_hex") or None)==target.get("matched_hex"),"CSV与矩阵逐格不一致")
         with Image.open(pattern_path) as raw:
             picture=raw.convert("RGBA")
+        if strict_original:
+            require(picture.size==(cols,rows),"正式纯净PNG必须为一像素一格")
         require(picture.width % cols==0 and picture.height % rows==0 and picture.width//cols==picture.height//rows and picture.width>=cols,"图案预览尺寸不对应整数方格")
         scale=picture.width//cols
         for y in range(picture.height):
@@ -103,6 +110,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         features=review.get("features")
         require(isinstance(features,list) and all(isinstance(f,dict) for f in features),"特征审阅格式无效")
         ids=[f.get("id") for f in features]
+        require(all(isinstance(i,str) for i in ids),"细节编号格式无效")
         require(len(ids)==len(required) and len(set(ids))==len(ids) and set(ids)==set(required),"关键特征有漏检或重复")
         require(not review.get("accepted_simplifications"),"有接受简化项，只能按简化交付，不能通过严格保真门禁")
         with Image.open(source_path) as original:
@@ -110,6 +118,9 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         for feature in features:
             require(feature.get("status")=="passed","关键细节失败、未核对或仅声称已修补")
             require(isinstance(feature.get("source_observation"),str) and feature["source_observation"].strip(),"缺少原图实际细节观察")
+            if strict_original:
+                observation=feature.get("result_observation")
+                require(isinstance(observation,str) and observation.strip(),"请记录施工稿中实际看到的细节")
             region=feature.get("source_region")
             require(isinstance(region,list) and len(region)==4 and all(type(v) is int for v in region) and 0<=region[0]<region[2]<=width and 0<=region[1]<region[3]<=height,"原图局部坐标无效")
             evidence=feature.get("evidence")
@@ -118,7 +129,19 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             require(path.is_file() and sha(path)==evidence.get("sha256"),"局部审阅凭据缺失或已改变")
             with Image.open(path) as proof:
                 proof.verify()
-        result.update(status="scoped_checks_passed",matrix_sha256=fingerprint,source_sha256=sha(source_path),checked_cells=rows*cols,manual_feature_records=len(features))
+        status="scoped_checks_passed"
+        if strict_original:
+            from render_construction import verify_construction
+            construction=verify_construction(matrix,construction_path,{"cell":cell_size,"left":80,"top":190},font_path)
+            result["construction"]=construction
+            result["checked_files_sha256"] = {
+                "original": sha(source_path), "matrix": sha(matrix_path), "csv": sha(csv_path),
+                "pure_png": sha(pattern_path), "construction": sha(construction_path), "review": sha(review_path)
+            }
+            result["outside_scope"].remove("品牌施工图排版/格内文字逐格OCR")
+            result["outside_scope"].append("品牌页眉页脚及其他版式的目视检查")
+            status="locked_original_checks_passed"
+        result.update(status=status,matrix_sha256=fingerprint,source_sha256=sha(source_path),checked_cells=rows*cols,manual_feature_records=len(features))
     except (ValueError,TypeError,KeyError,IndexError,OSError) as exc:
         result["errors"].append(str(exc))
     return result
@@ -128,12 +151,16 @@ def main():
     ap=argparse.ArgumentParser(description="初柒正式制图前的限定范围一致性门禁")
     for name in ("matrix","csv","pattern","source","database","review","report"):
         ap.add_argument("--"+name,required=True)
+    ap.add_argument("--strict-original",action="store_true",help="一比一正式交付检查，要求锁定原图、纯净图和实际施工图")
+    ap.add_argument("--construction")
+    ap.add_argument("--font")
+    ap.add_argument("--cell-size",type=int,default=36)
     args=ap.parse_args()
-    result=verify(args.matrix,args.csv,args.pattern,args.source,args.database,args.review)
+    result=verify(args.matrix,args.csv,args.pattern,args.source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size)
     Path(args.report).parent.mkdir(parents=True,exist_ok=True)
     Path(args.report).write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    raise SystemExit(0 if result["status"]=="scoped_checks_passed" else 2)
+    raise SystemExit(0 if result["status"] in ("scoped_checks_passed","locked_original_checks_passed") else 2)
 
 
 if __name__=="__main__":

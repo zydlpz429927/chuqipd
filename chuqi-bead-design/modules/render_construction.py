@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 
 
-def render_construction(matrix,outfile,font_path,work_id,title,cell=36):
+def render_construction(matrix,outfile,font_path,work_id,title,cell=36,status_label="复核候选"):
     if type(cell) is not int or cell<28:raise ValueError("施工图格宽至少28像素，确保格内色号可读")
     rows,cols=len(matrix),len(matrix[0])
     left,top,bottom=80,190,180
@@ -13,7 +13,7 @@ def render_construction(matrix,outfile,font_path,work_id,title,cell=36):
     label=ImageFont.truetype(str(font_path),max(10,cell//3))
     headline=ImageFont.truetype(str(font_path),32)
     draw.text((left,25),f'初柒 CHU QI / {work_id} / {title}',font=headline,fill='#583045')
-    draw.text((left,82),f'{cols} × {rows} 格｜每格一豆｜0 留空｜逐格真实色号｜复核候选',font=ImageFont.truetype(str(font_path),21),fill='#755362')
+    draw.text((left,82),f'{cols} × {rows} 格｜每格一豆｜0 留空｜逐格真实色号｜{status_label}',font=ImageFont.truetype(str(font_path),21),fill='#755362')
     for y,row in enumerate(matrix):
         for x,entry in enumerate(row):
             rgb=(244,243,240) if entry['code']=='EMPTY' else tuple(bytes.fromhex(entry['matched_hex'].lstrip('#')))
@@ -33,7 +33,7 @@ def render_construction(matrix,outfile,font_path,work_id,title,cell=36):
     # The visible watermark belongs outside the cell colors and code glyphs.
     footer=top+rows*cell+35
     draw.text((left,footer),'初柒制图 · 账号117148516 · 未经授权禁止转载、搬运及商用',font=ImageFont.truetype(str(font_path),22),fill='#755362')
-    draw.text((left,footer+40),'像素颜色及色号均取自同一矩阵；待用户检查实际细节，未标记豆好拼导入通过。',font=ImageFont.truetype(str(font_path),18),fill='#755362')
+    draw.text((left,footer+40),'色块及色号取自同一矩阵。色值依据 MARD 附件参考色板。',font=ImageFont.truetype(str(font_path),18),fill='#755362')
     outfile=Path(outfile);outfile.parent.mkdir(parents=True,exist_ok=True);image.save(outfile)
     return {'path':str(outfile),'left':left,'top':top,'cell':cell,'rows':rows,'cols':cols,'watermark_outside_grid':True}
 
@@ -42,6 +42,8 @@ def verify_construction(matrix,path,geometry,font_path):
     """Check actual saved cell fill + code glyphs against the matrix (not general OCR)."""
     with Image.open(path) as raw:image=raw.convert('RGB')
     s=geometry['cell'];left=geometry['left'];top=geometry['top']
+    if type(s) is not int or s < 28 or left < 0 or top < 0 or image.width < left+len(matrix[0])*s or image.height < top+len(matrix)*s:
+        raise ValueError("施工图画布缺少完整网格或格宽不足")
     font=ImageFont.truetype(str(font_path),max(11,s//3))
     for y,row in enumerate(matrix):
         for x,entry in enumerate(row):
