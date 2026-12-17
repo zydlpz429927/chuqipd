@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from image_input import sha256_input
 from image_to_bead_matrix import matrix_fingerprint, pattern_pixels, summarize
 from mard_color_matcher import hex_to_rgb, load_palette
 from render_construction import render_construction, verify_construction
@@ -46,7 +47,7 @@ def load_matrix(path, database):
         raise ValueError("矩阵指纹不一致，请从最终母版重新导出")
     if data.get("color_counts") != summarize(matrix):
         raise ValueError("材料用量与最终矩阵不一致")
-    return matrix, fingerprint
+    return matrix, fingerprint, data.get('provenance', {}).get('sampling')
 
 
 def review_geometry(matrix):
@@ -156,13 +157,21 @@ def write_reference_pdf(paths, geometry, output):
 
 
 def prepare(matrix_path, database, output, work_id, *, board_size=None, font=None,
-            pdf=False, original=False):
-    matrix, fingerprint = load_matrix(matrix_path, database)
+            pdf=False, original=False, review_report=None):
+    matrix, fingerprint, sampling = load_matrix(matrix_path, database)
     counts = summarize(matrix)
     if not counts:
         raise ValueError("图纸没有实体豆格")
     if (board_size is None) != (font is None) or (pdf and board_size is None):
         raise ValueError("分板需要同时提供钉板行列和中文字体，A4需分板资料")
+    if board_size and sampling == 'palette_vote':
+        from source_grounded import source_mixing
+        if source_mixing(matrix, matrix)['needs_pixel_approval']:
+            report = json.loads(Path(review_report).read_text(encoding='utf-8')) if review_report else {}
+            if (report.get('status') != 'scoped_checks_passed'
+                or report.get('matrix_file_sha256') != sha256_input(matrix_path)
+                or report.get('matrix_sha256') != fingerprint):
+                raise ValueError('本版仍需像素稿确认，请提供通过复核的同版报告后再分板')
     if not work_id or any(char in work_id for char in '<>:"/\\|?*') or work_id in (".", ".."):
         raise ValueError("请提供可用于文件名的作品编号")
     output = Path(output)
@@ -230,10 +239,12 @@ def main():
     parser.add_argument("--font", help="中文字体文件")
     parser.add_argument("--pdf", action="store_true", help="输出可按坐标阅读的A4参考PDF")
     parser.add_argument("--original", action="store_true", help="仅独立原创可用初柒原创字样")
+    parser.add_argument("--review-report", help="高混色情况下，由 verify_delivery 生成的同版复核报告")
     args = parser.parse_args()
     try:
         report = prepare(args.matrix, args.database, args.out, args.work_id,
-                         board_size=args.board, font=args.font, pdf=args.pdf, original=args.original)
+                         board_size=args.board, font=args.font, pdf=args.pdf, original=args.original,
+                         review_report=args.review_report)
     except (ValueError, TypeError, KeyError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2))

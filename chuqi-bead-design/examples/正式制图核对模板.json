@@ -1,14 +1,19 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "skill_version": "5.0",
+  "skill_version": "5.9",
   "source_sha256": null,
   "final_matrix_sha256": null,
   "pattern_sha256": null,
   "source_original_confirmed": false,
+  "pixel_preview_approval": {
+    "matrix_sha256": null,
+    "pattern_sha256": null,
+    "user_message": null
+  },
   "reviewed_by": null,
   "required_feature_ids": [],
   "features": [],
   "accepted_simplifications": [],
-  "note": "看原图和实际稿件后填写。每项含id、status、source_observation、result_observation、source_region和evidence的path及sha256。严格模式pattern_sha256指一像素一格纯净PNG。"
+  "note": "实际看原图和像素稿后填写每项观察。复核指出需像素确认时，记录用户对本版预览的回复并绑定本版矩阵和预览指纹。严格模式pattern_sha256指一像素一格纯净PNG。"
 }

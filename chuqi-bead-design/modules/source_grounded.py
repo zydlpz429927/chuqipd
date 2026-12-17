@@ -149,6 +149,19 @@ def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=
     return matrix
 
 
+def source_mixing(matrix, baseline):
+    """Report source areas where the placed bead color covers at most half of its cell."""
+    painted = mixed = 0
+    for row, source_row in zip(matrix, baseline):
+        for cell, source_cell in zip(row, source_row):
+            code = cell['code']
+            if code != 'EMPTY':
+                painted += 1
+                mixed += source_cell['source_support'].get(code, 0) <= .5
+    return {'painted_cells': painted, 'low_coverage_cells': mixed,
+            'needs_pixel_approval': 2 * mixed > painted}
+
+
 def uniform_conflicts(matrix, baseline):
     conflicts = []
     for y, (actual, expected) in enumerate(zip(matrix, baseline), 1):

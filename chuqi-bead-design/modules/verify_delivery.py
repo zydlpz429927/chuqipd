@@ -67,12 +67,13 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             baseline=build_matrix(source_path,database_path,cols,rows,fit=provenance["fit"],sampling=sampling,allowed_codes=allowed,max_delta_e00=provenance.get("max_delta_e00"),background=provenance.get("background"))
             require(matrix_fingerprint(baseline)==fingerprint,f"{sampling}读格结果被改变，不能以人工审阅代替逐格一致")
         if sampling=="palette_vote":
-            from source_grounded import uniform_conflicts, voted_matrix, unsupported_cells
+            from source_grounded import source_mixing, uniform_conflicts, voted_matrix, unsupported_cells
             baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128),uniform_regions=provenance.get('uniform_regions'))
             conflicts=uniform_conflicts(matrix,baseline)
             require(not conflicts,f"平涂或描边混入其他色号：{conflicts[:3]}")
             conflicts=unsupported_cells(matrix,baseline)
             require(not conflicts,f"存在没有足够原图颜色依据的改格：{conflicts[:3]}")
+            result['source_mixing'] = source_mixing(matrix, baseline)
         with Path(csv_path).open(encoding="utf-8-sig",newline="") as f:
             flat=list(csv.DictReader(f))
         require(len(flat)==rows*cols,"CSV格数不完整")
@@ -102,6 +103,14 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(review.get("source_sha256")==sha(source_path) and review.get("final_matrix_sha256")==fingerprint,"细节审阅不是针对当前原图与最终母版")
         require(review.get("pattern_sha256")==sha(pattern_path),"细节审阅对应的预览已改变")
         require(review.get("source_original_confirmed") is True,"原图未确认")
+        needs_pixel_approval = result.get('source_mixing', {}).get('needs_pixel_approval', False)
+        if needs_pixel_approval:
+            approval = review.get('pixel_preview_approval')
+            require(isinstance(approval, dict) and approval.get('matrix_sha256') == fingerprint
+                    and approval.get('pattern_sha256') == sha(pattern_path)
+                    and isinstance(approval.get('user_message'), str) and approval['user_message'].strip(),
+                    "多数实体格的选用颜色在原图中覆盖至多一半。请核对结构化像素预览并记录用户对这一版的确认")
+            result['matrix_file_sha256'] = sha(matrix_path)
         require(isinstance(review.get("reviewed_by"),str) and review["reviewed_by"].strip(),"缺少实际审阅者记录")
         required=review.get("required_feature_ids")
         require(isinstance(required,list) and bool(required) and all(isinstance(i,str) and i.strip() for i in required) and len(set(required))==len(required),"关键特征清单为空或重复，不能省略五官审阅")
@@ -116,7 +125,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         for feature in features:
             require(feature.get("status")=="passed","关键细节失败、未核对或仅声称已修补")
             require(isinstance(feature.get("source_observation"),str) and feature["source_observation"].strip(),"缺少原图实际细节观察")
-            if strict_original:
+            if strict_original or needs_pixel_approval:
                 observation=feature.get("result_observation")
                 require(isinstance(observation,str) and observation.strip(),"请记录施工稿中实际看到的细节")
             region=feature.get("source_region")

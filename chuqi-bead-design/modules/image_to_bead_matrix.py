@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 from image_input import image_argument, open_image, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "5.8"
+PIPELINE_VERSION = "5.9"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -332,6 +332,10 @@ def main():
     provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":PIPELINE_VERSION,"producer_sha256":sha256_input(__file__)}
     if uniform_regions is not None:
         provenance["uniform_regions"] = uniform_regions
+    mixing = None
+    if args.sampling == "palette_vote":
+        from source_grounded import source_mixing
+        mixing = source_mixing(matrix, baseline)
     csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
     png=render_preview(matrix,counts,args.out,args.stem)
     pattern=render_pattern_preview(matrix,args.out,args.stem)
@@ -340,7 +344,8 @@ def main():
         pure=Path(args.out)/f'{args.stem}_初柒_豆好拼纯净图.png'
         pattern_pixels(matrix).save(pure)
     construction=None
-    if args.construction_font:
+    needs_pixel_approval = mixing is not None and mixing['needs_pixel_approval']
+    if args.construction_font and not needs_pixel_approval:
         from render_construction import render_construction,verify_construction
         construction_path=Path(args.out)/f'{args.stem}_construction_candidate.png'
         status_label="锁定原图" if args.sampling=="locked" else "复核候选"
@@ -349,10 +354,10 @@ def main():
         construction={'path':str(construction_path),'geometry':geometry,'check':check}
     print(json.dumps({"csv":str(csvp),"json":str(jsonp),"preview":str(png),
                       "pattern_preview":str(pattern),
-                      "construction":construction,"pipeline_version":PIPELINE_VERSION,"pure_pattern":str(pure) if pure else None,
+                      "construction":construction,"source_mixing":mixing,"pipeline_version":PIPELINE_VERSION,"pure_pattern":str(pure) if pure else None,
                       "rows":args.rows,"cols":args.cols,"counts":counts,
                       "fit":args.fit,"matrix_sha256":matrix_fingerprint(matrix),
-                      "visual_detail_status":"not_reviewed","delivery_status":"technical_preview_only"},
+                      "visual_detail_status":"not_reviewed","delivery_status":"needs_pixel_approval" if needs_pixel_approval else "technical_preview_only"},
                      ensure_ascii=False,indent=2))
 if __name__=="__main__":
     main()

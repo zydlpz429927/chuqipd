@@ -183,5 +183,46 @@ class SourceGrounded(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'第1行第1列'):
             verify_construction(matrix,target,geometry,font)
 
+    def test_mixed_candidate_requires_review_of_current_preview(self):
+        from prepare_construction import prepare
+
+        image = Image.new('RGB', (16, 16))
+        draw = ImageDraw.Draw(image)
+        colors = ('#FFCC33', '#CC0011', '#FFFFFF', '#111111')
+        for x in range(16):
+            draw.line((x, 0, x, 15), fill=colors[x % len(colors)])
+        image.save(self.source)
+        command = [sys.executable, '-X', 'utf8', str(ROOT/'modules/image_to_bead_matrix.py'),
+                   '--image', str(self.source), '--database', str(self.db), '--cols', '4', '--rows', '4',
+                   '--sampling', 'palette_vote', '--out', str(self.dir), '--construction-font', 'unused.ttf']
+        rendered = json.loads(subprocess.run(command, capture_output=True, check=True).stdout)
+        self.assertEqual(rendered['source_mixing']['low_coverage_cells'], 16)
+        self.assertEqual(rendered['delivery_status'], 'needs_pixel_approval')
+        self.assertIsNone(rendered['construction'])
+
+        pattern, matrix, csv_path = map(Path, (rendered['pattern_preview'], rendered['json'], rendered['csv']))
+        review_path = self.dir/'review.json'
+        review = {'source_sha256': sha(self.source), 'pattern_sha256': sha(pattern),
+                  'final_matrix_sha256': rendered['matrix_sha256'], 'source_original_confirmed': True,
+                  'reviewed_by': 'test', 'required_feature_ids': ['sample'], 'features': [
+                      {'id': 'sample', 'status': 'passed', 'source_observation': '合成色条',
+                       'result_observation': '测试混色审批', 'source_region': [0,0,16,16],
+                       'evidence': {'path': pattern.name, 'sha256': sha(pattern)}}]}
+
+        def check():
+            review_path.write_text(json.dumps(review), encoding='utf-8')
+            return verify(matrix, csv_path, pattern, self.source, self.db, review_path)
+
+        self.assertIn('这一版的确认', check()['errors'][0])
+        with self.assertRaisesRegex(ValueError, '同版报告'):
+            prepare(matrix, self.db, self.dir/'failed', 'TEST', board_size=(4, 4), font='unused.ttf')
+        review['pixel_preview_approval'] = {'matrix_sha256': rendered['matrix_sha256'],
+                                            'pattern_sha256': 'stale', 'user_message': '测试批准'}
+        self.assertEqual(check()['status'], 'blocked')
+        review['pixel_preview_approval']['pattern_sha256'] = sha(pattern)
+        report = check()
+        self.assertEqual(report['status'], 'scoped_checks_passed')
+        self.assertEqual(report['matrix_file_sha256'], sha(matrix))
+
 
 if __name__=='__main__':unittest.main()
