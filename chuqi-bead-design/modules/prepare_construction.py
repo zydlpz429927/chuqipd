@@ -11,8 +11,9 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from board_spec import require_board_lock
 from image_input import sha256_input
-from image_to_bead_matrix import matrix_fingerprint, pattern_pixels, summarize
+from image_to_bead_matrix import PIPELINE_VERSION, matrix_fingerprint, pattern_pixels, summarize
 from mard_color_matcher import hex_to_rgb, load_palette
 from render_construction import render_construction, verify_construction
 from review_color_layout import compare_colors, review_colors
@@ -48,7 +49,7 @@ def load_matrix(path, database):
         raise ValueError("矩阵指纹不一致，请从最终母版重新导出")
     if data.get("color_counts") != summarize(matrix):
         raise ValueError("材料用量与最终矩阵不一致")
-    return matrix, fingerprint, data.get('provenance', {}).get('sampling')
+    return matrix, fingerprint, data.get("provenance", {})
 
 
 def review_geometry(matrix):
@@ -160,7 +161,12 @@ def write_reference_pdf(paths, geometry, output):
 def prepare(matrix_path, database, output, work_id, *, board_size=None, font=None,
             pdf=False, original=False, review_report=None, compare_matrix=None,
             highlight=()):
-    matrix, fingerprint, sampling = load_matrix(matrix_path, database)
+    matrix, fingerprint, provenance = load_matrix(matrix_path, database)
+    board_lock = None
+    if "board_lock" in provenance or (original and provenance.get("pipeline_version") == PIPELINE_VERSION):
+        board_lock = require_board_lock(provenance.get("board_lock"), len(matrix[0]), len(matrix))
+        if board_size is not None and tuple(board_size) != (board_lock["board_cols"], board_lock["board_rows"]):
+            raise ValueError("分板必须使用已确认的钉板格数和方向")
     counts = summarize(matrix)
     if not counts:
         raise ValueError("图纸没有实体豆格")
@@ -171,7 +177,7 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
         raise ValueError("单色照拼图需要钉板规格和中文字体")
     if set(highlight) - counts.keys():
         raise ValueError("选择的单色照拼色号必须实际出现在矩阵中")
-    if board_size and sampling == 'palette_vote':
+    if board_size and provenance.get("sampling") == 'palette_vote':
         from source_grounded import source_mixing
         if source_mixing(matrix, matrix)['needs_pixel_approval']:
             report = json.loads(Path(review_report).read_text(encoding='utf-8')) if review_report else {}
@@ -189,6 +195,8 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
               "matrix_sha256": fingerprint, "rows": len(matrix), "cols": len(matrix[0]),
               "color_counts": counts, "geometry": review_geometry(matrix),
               "color_layout": review_colors(matrix)}
+    if board_lock is not None:
+        report["board_lock"] = board_lock
     if compare_matrix is not None:
         baseline, baseline_fingerprint, _ = load_matrix(compare_matrix, database)
         report["color_comparison"] = {

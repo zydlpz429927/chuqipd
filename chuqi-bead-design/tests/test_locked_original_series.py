@@ -1,16 +1,20 @@
 """回归：锁定原图须保留所有细节色格，多款合图不得重新配色。"""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules"))
 from compose_previews import write_previews
-from image_to_bead_matrix import build_matrix, export, matrix_fingerprint, pattern_pixels
+from image_to_bead_matrix import PIPELINE_VERSION, build_matrix, export, main, matrix_fingerprint, pattern_pixels
+from prepare_construction import prepare
 from render_construction import render_construction
 from verify_delivery import sha, verify
 
@@ -83,6 +87,36 @@ class LockedOriginalSeries(unittest.TestCase):
             write_previews(spec,self.database,rejected,FONT)
         self.assertFalse(rejected.exists())
 
+    def test_cli_accepts_locked_rectangle_and_rejects_size_ratio_and_stretch(self):
+        spec_file = self.out/"board.json"
+        spec = {"cols": 8, "rows": 6, "board_cols": 10, "board_rows": 7,
+                "bead_mm": 5, "user_message": "5 mm，用10×7的板，图案做8×6。"}
+        spec_file.write_text(json.dumps(spec), encoding="utf-8")
+        output = self.out/"result"
+        args = ["matrix", "--image", str(self.source), "--database", str(self.database),
+                "--out", str(output), "--board-lock", str(spec_file)]
+        for flags, message in [
+            ([], "原图画布比例"),
+            (["--cols", "6", "--rows", "8"], "8×6"),
+            (["--fit", "stretch"], "禁止拉伸"),
+        ]:
+            captured = StringIO()
+            with patch("sys.argv", args + flags), redirect_stderr(captured), self.assertRaises(SystemExit):
+                main()
+            self.assertIn(message, captured.getvalue())
+            self.assertFalse(output.exists())
+        self.image.crop((0, 0, 8, 6)).resize((96, 72)).save(self.source)
+        captured = StringIO()
+        with patch("sys.argv", args), redirect_stdout(captured):
+            main()
+        report = json.loads(captured.getvalue())
+        self.assertEqual((report["cols"], report["rows"]), (8, 6))
+        matrix_path = Path(report["json"])
+        self.assertEqual(json.loads(matrix_path.read_text(encoding="utf-8"))["provenance"]["board_lock"], spec)
+        with self.assertRaisesRegex(ValueError, "确认的钉板"):
+            prepare(matrix_path, self.database, self.out/"invalid_boards", "CQ-TEST",
+                    board_size=(7, 10), font=FONT)
+
     @unittest.skipUnless(FONT.is_file(),"需要实际中文字体")
     def test_strict_gate_checks_original_and_numbered_png(self):
         matrix=self.build()
@@ -104,16 +138,31 @@ class LockedOriginalSeries(unittest.TestCase):
                      "source_region":[1,2,6,5],"evidence":{"path":evidence.name,"sha256":sha(evidence)}}]}
         review.write_text(json.dumps(review_data),encoding="utf-8")
 
-        def check():
+        def check(artwork=None):
             return verify(json_path,csv_path,pure,self.source,self.database,review,strict_original=True,
-                          construction_path=chart,font_path=FONT)
+                          construction_path=chart,font_path=FONT,approved_artwork=artwork)
 
         self.assertEqual(check()["status"],"locked_original_checks_passed")
+        provenance["pipeline_version"] = PIPELINE_VERSION
+        export(matrix, self.out, provenance=provenance)
+        self.assertIn("规格锁定记录", check()["errors"][0])
+        artwork = self.out/"approved.png"
+        self.image.resize((64, 64)).save(artwork)
+        lock = {"cols": 8, "rows": 8, "board_cols": 10, "board_rows": 10,
+                "bead_mm": 5, "user_message": "用10×10板，做8×8格。"}
+        provenance.update(board_lock=lock, approved_artwork_sha256=sha(artwork))
+        export(matrix, self.out, provenance=provenance)
+        self.assertIn("已确认的插画原图", check()["errors"][0])
+        self.assertIn("插画原图版本不符", check(self.source)["errors"][0])
+        self.assertIn("复核记录的规格", check(artwork)["errors"][0])
+        review_data.update(board_lock=lock, approved_artwork_sha256=sha(artwork))
+        review.write_text(json.dumps(review_data), encoding="utf-8")
+        self.assertEqual(check(artwork)["status"], "locked_original_checks_passed")
         with Image.open(chart) as raw:
             changed=raw.copy()
         changed.putpixel((85,195),(1,2,3))
         changed.save(chart)
-        self.assertIn("第1行第1列",check()["errors"][0])
+        self.assertIn("第1行第1列",check(artwork)["errors"][0])
         provenance["sampling"]="exact"
         export(matrix,self.out,provenance=provenance)
         self.assertIn("一比一正式交付要求locked原图",check()["errors"][0])

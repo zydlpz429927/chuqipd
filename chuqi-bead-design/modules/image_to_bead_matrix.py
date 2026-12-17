@@ -11,10 +11,11 @@ import argparse, csv, json, math, hashlib, copy
 from collections import Counter
 from pathlib import Path
 from PIL import Image, ImageDraw
+from board_spec import check_canvas, require_board_lock
 from image_input import image_argument, open_image, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "5.9"
+PIPELINE_VERSION = "6.1"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -264,8 +265,10 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--image",required=True,help="本地图片路径，或用 - 读取输入流中的原始附件图片")
     ap.add_argument("--database",required=True)
-    ap.add_argument("--cols",type=int,required=True)
-    ap.add_argument("--rows",type=int,required=True)
+    ap.add_argument("--cols",type=int)
+    ap.add_argument("--rows",type=int)
+    ap.add_argument("--board-lock",help="已确认的钉板规格JSON；行列可直接沿用锁定值")
+    ap.add_argument("--approved-artwork",help="用锁定像素母版施工时提供实际已确认的插画原图")
     ap.add_argument("--out",default="output")
     ap.add_argument("--stem",default="chuqi_pattern")
     ap.add_argument("--fit",choices=("contain","stretch"),default="contain",help="默认等比居中留空；stretch仅用于明确允许拉伸的兼容任务")
@@ -280,11 +283,29 @@ def main():
     ap.add_argument("--max-delta-e00",type=float,help="可选色差阈值，超限停止；不是细节或实物色彩保证")
     ap.add_argument("--corrections",help="可选的人工逐格修补JSON；需基础矩阵指纹、坐标及原色号")
     args=ap.parse_args()
-    if args.cols<1 or args.rows<1:
-        ap.error("行列数必须为正整数")
     try:
         source = image_argument(args.image)
         source_sha, database_sha = sha256_input(source), sha256_input(args.database)
+        board_lock = None
+        artwork = None
+        if args.board_lock:
+            board_lock = require_board_lock(
+                json.loads(Path(args.board_lock).read_text(encoding="utf-8-sig")), args.cols, args.rows)
+            args.cols, args.rows = board_lock["cols"], board_lock["rows"]
+            if args.fit != "contain":
+                raise ValueError("锁定规格后禁止拉伸")
+            if args.sampling == "locked":
+                if not args.approved_artwork:
+                    raise ValueError("锁定像素母版前须提供已确认的插画原图")
+                artwork = args.approved_artwork
+            else:
+                artwork = source
+            artwork_sha = sha256_input(artwork)
+            check_canvas(artwork, board_lock)
+        if args.approved_artwork and (board_lock is None or args.sampling != "locked"):
+            raise ValueError("--approved-artwork 用于带规格锁定的像素母版施工")
+        if args.cols is None or args.rows is None or min(args.cols, args.rows) < 1:
+            raise ValueError("请提供正整数行列数或已确认的规格")
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
     if args.background_policy and args.sampling!='palette_vote':ap.error('背景策略仅用于palette_vote，其他候选不能静默忽略背景设置')
@@ -325,11 +346,14 @@ def main():
         if conflicts:
             ap.error(f"平涂或描边混入其他色号，请核对这些格子：{conflicts[:3]}")
     try:
-        if sha256_input(source) != source_sha or sha256_input(args.database) != database_sha:
+        if (sha256_input(source) != source_sha or sha256_input(args.database) != database_sha
+                or (artwork is not None and sha256_input(artwork) != artwork_sha)):
             ap.error("转换期间原图或数据库发生变化，停止导出")
     except OSError as exc:
         ap.error(str(exc))
     provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":PIPELINE_VERSION,"producer_sha256":sha256_input(__file__)}
+    if board_lock is not None:
+        provenance.update(board_lock=board_lock, approved_artwork_sha256=artwork_sha)
     if uniform_regions is not None:
         provenance["uniform_regions"] = uniform_regions
     mixing = None

@@ -10,8 +10,9 @@ import json
 from collections import Counter
 from pathlib import Path
 from PIL import Image
+from board_spec import check_canvas, require_board_lock
 from image_input import image_argument, open_image, sha256_input as sha
-from image_to_bead_matrix import matrix_fingerprint,build_matrix
+from image_to_bead_matrix import PIPELINE_VERSION, build_matrix, matrix_fingerprint
 from mard_color_matcher import load_palette
 
 
@@ -21,7 +22,8 @@ def require(condition, message):
 
 
 def verify(matrix_path, csv_path, pattern_path, source_path, database_path, review_path, *,
-           strict_original=False, construction_path=None, font_path=None, cell_size=36):
+           strict_original=False, construction_path=None, font_path=None, cell_size=36,
+           approved_artwork=None):
     result={"brand":"初柒 CHU QI","account":"117148516","status":"blocked","errors":[],
             "scope":"matrix_csv_pattern_source_binding_and_manual_review_attestation",
             "semantic_fidelity":"human_review_not_automatically_proven",
@@ -59,6 +61,16 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         if strict_original:
             require(sampling=="locked","一比一正式交付要求locked原图；插画缩格结果保留为候选")
             require(construction_path and font_path,"必须提供实际施工PNG及所用字体，逐格核对色块与编号")
+        board_lock = None
+        artwork_sha = None
+        if "board_lock" in provenance or (strict_original and provenance.get("pipeline_version") == PIPELINE_VERSION):
+            board_lock = require_board_lock(provenance.get("board_lock"), cols, rows)
+            require(provenance["fit"] == "contain", "锁定规格后禁止拉伸")
+            artwork = approved_artwork if sampling == "locked" else source_path
+            require(artwork is not None, "请提供已确认的插画原图，以便核对规格和版本")
+            artwork_sha = sha(artwork)
+            require(artwork_sha == provenance.get("approved_artwork_sha256"), "已确认的插画原图版本不符")
+            check_canvas(artwork, board_lock)
         allowed=provenance.get("allowed_codes")
         if allowed is not None:
             require(isinstance(allowed,list) and bool(allowed) and all(isinstance(c,str) and c in palette for c in allowed),"锁定色板无效")
@@ -103,6 +115,11 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(review.get("source_sha256")==sha(source_path) and review.get("final_matrix_sha256")==fingerprint,"细节审阅不是针对当前原图与最终母版")
         require(review.get("pattern_sha256")==sha(pattern_path),"细节审阅对应的预览已改变")
         require(review.get("source_original_confirmed") is True,"原图未确认")
+        if board_lock is not None:
+            require(review.get("board_lock") == board_lock and
+                    review.get("approved_artwork_sha256") == artwork_sha,
+                    "复核记录的规格或插画原图与当前版本不一致")
+            result.update(board_lock=board_lock, approved_artwork_sha256=artwork_sha)
         needs_pixel_approval = result.get('source_mixing', {}).get('needs_pixel_approval', False)
         if needs_pixel_approval:
             approval = review.get('pixel_preview_approval')
@@ -160,6 +177,7 @@ def main():
         ap.add_argument("--"+name,required=True)
     ap.add_argument("--source",required=True,help="本地原图路径，或用 - 读取输入流中的原始附件图片")
     ap.add_argument("--strict-original",action="store_true",help="一比一正式交付检查，要求锁定原图、纯净图和实际施工图")
+    ap.add_argument("--approved-artwork",help="带规格锁定的像素母版所对应的已确认插画原图")
     ap.add_argument("--construction")
     ap.add_argument("--font")
     ap.add_argument("--cell-size",type=int,default=36)
@@ -168,7 +186,7 @@ def main():
         source = image_argument(args.source)
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
-    result=verify(args.matrix,args.csv,args.pattern,source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size)
+    result=verify(args.matrix,args.csv,args.pattern,source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size,approved_artwork=args.approved_artwork)
     Path(args.report).parent.mkdir(parents=True,exist_ok=True)
     Path(args.report).write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
