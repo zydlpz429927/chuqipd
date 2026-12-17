@@ -15,6 +15,7 @@ from image_input import sha256_input
 from image_to_bead_matrix import matrix_fingerprint, pattern_pixels, summarize
 from mard_color_matcher import hex_to_rgb, load_palette
 from render_construction import render_construction, verify_construction
+from review_color_layout import compare_colors, review_colors
 
 
 def load_matrix(path, database):
@@ -157,13 +158,19 @@ def write_reference_pdf(paths, geometry, output):
 
 
 def prepare(matrix_path, database, output, work_id, *, board_size=None, font=None,
-            pdf=False, original=False, review_report=None):
+            pdf=False, original=False, review_report=None, compare_matrix=None,
+            highlight=()):
     matrix, fingerprint, sampling = load_matrix(matrix_path, database)
     counts = summarize(matrix)
     if not counts:
         raise ValueError("图纸没有实体豆格")
     if (board_size is None) != (font is None) or (pdf and board_size is None):
         raise ValueError("分板需要同时提供钉板行列和中文字体，A4需分板资料")
+    highlight = tuple(dict.fromkeys(highlight))
+    if highlight and board_size is None:
+        raise ValueError("单色照拼图需要钉板规格和中文字体")
+    if set(highlight) - counts.keys():
+        raise ValueError("选择的单色照拼色号必须实际出现在矩阵中")
     if board_size and sampling == 'palette_vote':
         from source_grounded import source_mixing
         if source_mixing(matrix, matrix)['needs_pixel_approval']:
@@ -180,12 +187,19 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
     output.parent.mkdir(parents=True, exist_ok=True)
     report = {"brand": "初柒 CHU QI", "account": "117148516", "work_id": work_id,
               "matrix_sha256": fingerprint, "rows": len(matrix), "cols": len(matrix[0]),
-              "color_counts": counts, "geometry": review_geometry(matrix)}
+              "color_counts": counts, "geometry": review_geometry(matrix),
+              "color_layout": review_colors(matrix)}
+    if compare_matrix is not None:
+        baseline, baseline_fingerprint, _ = load_matrix(compare_matrix, database)
+        report["color_comparison"] = {
+            "baseline_matrix_sha256": baseline_fingerprint,
+            **compare_colors(matrix, baseline, report["color_layout"]),
+        }
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp)/"ready"
         stage.mkdir()
         if board_size:
-            board_records, image_paths, layouts = [], [], []
+            board_records, image_paths, layouts, highlights = [], [], [], []
             totals = Counter()
             for board, cells in split_boards(matrix, *board_size):
                 board_counts = summarize(cells)
@@ -202,12 +216,26 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
                                       "beads": sum(board_counts.values()), "checked_cells": checked})
                 image_paths.append(png)
                 layouts.append(layout)
+                for code in highlight:
+                    if code not in board_counts:
+                        continue
+                    target = f"{work_id}_初柒_{board['id']}_{code}_照拼.png"
+                    focus = render_construction(
+                        cells, stage/target, font, work_id, title,
+                        status_label=f"照拼 {code}",
+                        row_start=rows[0], col_start=cols[0],
+                        color_counts={code: board_counts[code]}, original=original, focus_code=code)
+                    focus_checked = verify_construction(cells, stage/target, focus, font)["checked_cells"]
+                    highlights.append({"board": board["id"], "code": code, "beads": board_counts[code],
+                                       "image": target, "checked_cells": focus_checked})
             if totals != Counter(counts) or sum(b["checked_cells"] for b in board_records)!=len(matrix)*len(matrix[0]):
                 raise ValueError("分板总格数或用量与最终矩阵不一致")
             overview = stage/f"{work_id}_初柒_拼板总览.png"
             make_board_overview(matrix, board_records, overview, font, work_id)
             report.update(board_cols=board_size[0], board_rows=board_size[1],
                           boards=board_records, overview=overview.name)
+            if highlight:
+                report["color_highlights"] = highlights
             if pdf:
                 name = f"{work_id}_初柒_A4按坐标施工.pdf"
                 write_reference_pdf([overview, *image_paths], [None, *layouts], stage/name)
@@ -240,11 +268,15 @@ def main():
     parser.add_argument("--pdf", action="store_true", help="输出可按坐标阅读的A4参考PDF")
     parser.add_argument("--original", action="store_true", help="仅独立原创可用初柒原创字样")
     parser.add_argument("--review-report", help="高混色情况下，由 verify_delivery 生成的同版复核报告")
+    parser.add_argument("--compare-matrix", help="可选同尺寸修改前的矩阵")
+    parser.add_argument("--highlight", nargs="+", default=(), metavar="CODE",
+                        help="给指定的在用色号输出逐板照拼辅助图")
     args = parser.parse_args()
     try:
         report = prepare(args.matrix, args.database, args.out, args.work_id,
                          board_size=args.board, font=args.font, pdf=args.pdf, original=args.original,
-                         review_report=args.review_report)
+                         review_report=args.review_report, compare_matrix=args.compare_matrix,
+                         highlight=args.highlight)
     except (ValueError, TypeError, KeyError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2))

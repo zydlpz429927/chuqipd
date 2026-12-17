@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from PIL import Image
 from random import Random
 import sys
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules"))
 from image_to_bead_matrix import export
 from prepare_construction import prepare, review_geometry, split_boards
+from review_color_layout import compare_colors, review_colors
 
 FONT = Path("C:/Windows/Fonts/msyh.ttc")
 DATABASE = ROOT / "database/MARD_221色号数据库_V1.0.json"
@@ -21,6 +23,60 @@ def matrix_for(pattern):
 
 
 class ConstructionPreparation(unittest.TestCase):
+    def test_color_review_locates_pairs_surrounded_by_one_color_without_editing(self):
+        matrix = matrix_for(["####", "####", "####"])
+        for column in (1, 2):
+            matrix[1][column].update(code="C21", matched_hex="#BEDDFC")
+        summary = review_colors(matrix)
+        self.assertEqual(summary["different_color_neighbors"], 6)
+        self.assertEqual(summary["small_patches"], [{
+            "code": "C21", "cells": [(2, 2), (2, 3)],
+            "neighbor_contacts": {"F15": 6}, "surrounded_by_one_color": True,
+        }])
+        clean = matrix_for(["####", "####", "####"])
+        comparison = compare_colors(clean, matrix, review_colors(clean))
+        self.assertEqual(comparison["different_color_neighbors_after"], 0)
+        self.assertEqual(comparison["changed_cells"], 2)
+        self.assertEqual(comparison["changed_empty_or_bead_cells"], 0)
+        self.assertEqual(matrix[1][1]["code"], "C21")
+
+    def test_color_comparison_reports_changed_outline_and_checks_dimensions(self):
+        matrix = matrix_for(["##", ".#"])
+        moved = matrix_for(["##", "#."])
+        report = review_colors(moved)
+        self.assertEqual(report["different_color_neighbors"], 0)
+        self.assertEqual(compare_colors(moved, matrix, report)["changed_empty_or_bead_cells"], 2)
+        with self.assertRaisesRegex(ValueError, "同一格数"):
+            compare_colors(moved, matrix[:1], report)
+
+    @unittest.skipUnless(FONT.is_file(), "需要实际中文字体进行图形检验")
+    def test_highlight_keeps_global_board_positions_and_marks_only_selected_code(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            matrix = matrix_for([".##..", "##.#."])
+            matrix[0][2].update(code="C21", matched_hex="#BEDDFC")
+            palette = root/"palette.json"
+            palette.write_text(json.dumps({"records": [
+                {"code": "F15", "source_hex": "#D80B36"},
+                {"code": "C21", "source_hex": "#BEDDFC"},
+            ]}), encoding="utf-8")
+            _, source, _ = export(matrix, root)
+            with self.assertRaisesRegex(ValueError, "实际出现在矩阵"):
+                prepare(source, palette, root/"unknown", "CQ-TEST",
+                        board_size=(2, 2), font=FONT, highlight=["A1"])
+            output = root/"boards"
+            result = prepare(source, palette, output, "CQ-TEST", board_size=(2, 2),
+                             font=FONT, highlight=["C21", "C21"], compare_matrix=source)
+            self.assertEqual(result["color_comparison"]["changed_cells"], 0)
+            focus, = result["color_highlights"]
+            self.assertEqual((focus["board"], focus["beads"], focus["checked_cells"]), ("B01-02", 1, 4))
+            with Image.open(output/focus["image"]) as image:
+                self.assertEqual(image.getpixel((84, 194)), (190, 221, 252))
+                self.assertEqual(image.getpixel((120, 230)), (224, 224, 224))
+                self.assertEqual(image.getpixel((120, 194)), (244, 243, 240))
+            with Image.open(output/result["boards"][1]["image"]) as image:
+                self.assertEqual(image.getpixel((120, 230)), (216, 11, 54))
+
     def test_diagonal_contacts_and_one_bead_join(self):
         report = review_geometry(matrix_for(["###.", "...#", "#..."]))
         self.assertEqual(report["component_count"], 3)
