@@ -67,8 +67,10 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             baseline=build_matrix(source_path,database_path,cols,rows,fit=provenance["fit"],sampling=sampling,allowed_codes=allowed,max_delta_e00=provenance.get("max_delta_e00"),background=provenance.get("background"))
             require(matrix_fingerprint(baseline)==fingerprint,f"{sampling}读格结果被改变，不能以人工审阅代替逐格一致")
         if sampling=="palette_vote":
-            from source_grounded import voted_matrix,unsupported_cells
-            baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128))
+            from source_grounded import uniform_conflicts, voted_matrix, unsupported_cells
+            baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128),uniform_regions=provenance.get('uniform_regions'))
+            conflicts=uniform_conflicts(matrix,baseline)
+            require(not conflicts,f"平涂或描边混入其他色号：{conflicts[:3]}")
             conflicts=unsupported_cells(matrix,baseline)
             require(not conflicts,f"存在没有足够原图颜色依据的改格：{conflicts[:3]}")
         with Path(csv_path).open(encoding="utf-8-sig",newline="") as f:

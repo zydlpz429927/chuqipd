@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 from image_input import image_argument, open_image, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "5.7"
+PIPELINE_VERSION = "5.8"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -52,7 +52,7 @@ def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     canvas.paste(small, ((cols-width)//2, (rows-height)//2))
     return canvas
 
-def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None, background=None, quantization_colors=128):
+def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None, background=None, quantization_colors=128, uniform_regions=None):
     if type(alpha_threshold) is not int or not 1 <= alpha_threshold <= 255:
         raise ValueError("alpha_threshold必须为1到255的整数")
     if max_delta_e00 is not None and (not math.isfinite(max_delta_e00) or max_delta_e00 < 0):
@@ -61,7 +61,9 @@ def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit=
         if max_delta_e00 is not None:
             raise ValueError("palette_vote是源色分区投票，不提供单格自动色差保证；请实际审阅色板")
         from source_grounded import voted_matrix
-        return voted_matrix(image_path,database_path,cols,rows,fit=fit,allowed_codes=allowed_codes,background=background,quantization_colors=quantization_colors)
+        return voted_matrix(image_path,database_path,cols,rows,fit=fit,allowed_codes=allowed_codes,background=background,quantization_colors=quantization_colors,uniform_regions=uniform_regions)
+    if uniform_regions is not None:
+        raise ValueError("统一用色规则仅用于 palette_vote，锁定稿的颜色直接从母版读取")
     if sampling == "locked" and (not allowed_codes or fit != "contain" or background is not None or max_delta_e00 is not None):
         raise ValueError("locked要求明确的真实色号清单，不允许拉伸、去底或色差替换")
     small = sample_artwork(image_path, cols, rows, fit, sampling)
@@ -271,6 +273,7 @@ def main():
     ap.add_argument("--background-policy",help="palette_vote的显式背景策略JSON；默认只按alpha留空，不自动擦除白豆")
     ap.add_argument("--quantization-colors",type=int,default=128,help="palette_vote内部源色分区数，不是最终色号数")
     ap.add_argument("--feature-policy",help="palette_vote可选已观察细节JSON列表；只投影有真实源色支持的细线")
+    ap.add_argument("--uniform-policy",help="已核对平涂和描边的近色归并区域 JSON，用于 palette_vote")
     ap.add_argument("--construction-font",help="可选实际中文字体文件；同一入口导出并检查逐格编号施工候选")
     ap.add_argument("--title",default="拼豆图纸复核候选")
     ap.add_argument("--allowed-codes",nargs="+",help="仅使用列出的本包真实色号；不含待核对H1")
@@ -285,13 +288,16 @@ def main():
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
     if args.background_policy and args.sampling!='palette_vote':ap.error('背景策略仅用于palette_vote，其他候选不能静默忽略背景设置')
+    if args.uniform_policy and args.sampling != "palette_vote":
+        ap.error("统一用色规则仅用于 palette_vote")
     try:
         background=json.loads(Path(args.background_policy).read_text(encoding="utf-8")) if args.background_policy else None
+        uniform_regions=json.loads(Path(args.uniform_policy).read_text(encoding="utf-8")) if args.uniform_policy else None
+        if args.uniform_policy and not isinstance(uniform_regions, dict):
+            raise ValueError("统一用色规则必须为 JSON 对象")
+        matrix=build_matrix(source,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors,uniform_regions=uniform_regions)
     except (ValueError,OSError) as exc:ap.error(str(exc))
-    try:
-        matrix=build_matrix(source,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors)
-    except (ValueError, OSError) as exc:
-        ap.error(str(exc))
+    baseline = matrix
     if args.corrections:
         if args.sampling in ("exact","locked"):
             ap.error("逐格保留模式不能改格。先修订原图并重新锁定")
@@ -313,12 +319,19 @@ def main():
                     raise ValueError('细节投影不可超出锁定色板')
                 matrix=preserve_source_feature(matrix,args.database,source_size,feature,fit=args.fit)
         except (ValueError,KeyError,TypeError) as exc:ap.error(str(exc))
+    if uniform_regions is not None:
+        from source_grounded import uniform_conflicts
+        conflicts = uniform_conflicts(matrix, baseline)
+        if conflicts:
+            ap.error(f"平涂或描边混入其他色号，请核对这些格子：{conflicts[:3]}")
     try:
         if sha256_input(source) != source_sha or sha256_input(args.database) != database_sha:
             ap.error("转换期间原图或数据库发生变化，停止导出")
     except OSError as exc:
         ap.error(str(exc))
     provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":PIPELINE_VERSION,"producer_sha256":sha256_input(__file__)}
+    if uniform_regions is not None:
+        provenance["uniform_regions"] = uniform_regions
     csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
     png=render_preview(matrix,counts,args.out,args.stem)
     pattern=render_pattern_preview(matrix,args.out,args.stem)

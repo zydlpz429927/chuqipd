@@ -1,6 +1,7 @@
 """初柒：实际错格的最小复现——原图全金，不能因为修补清单改为红。"""
 from pathlib import Path
 import copy,json,sys,tempfile,unittest
+import subprocess
 from PIL import Image,ImageDraw
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -98,6 +99,78 @@ class SourceGrounded(unittest.TestCase):
         fixed=preserve_source_feature(base,self.db,(16,16),{'name':'实际红线','source_region':[0,0,4,4],'codes':['R'],'min_support':.12})
         self.assertEqual(fixed[0][0]['code'],'R')
         self.assertTrue(all(fixed[y][0]['code']=='G' for y in range(1,4)))
+
+    def test_uniform_outline_shares_one_color_across_segments(self):
+        colors = json.loads(self.db.read_text(encoding='utf-8'))
+        colors['records'].append({'色号': 'B2', '附件底色HEX': '#151515'})
+        self.db.write_text(json.dumps(colors), encoding='utf-8')
+        image = Image.new('RGBA', (8, 4))
+        draw = ImageDraw.Draw(image)
+        draw.line((0, 1, 3, 1), fill='#111111')
+        draw.line((4, 2, 7, 2), fill='#151515')
+        image.save(self.source)
+        raw = voted_matrix(self.source, self.db, 8, 4)
+        self.assertEqual(raw[2][4]['code'], 'B2')
+        policy = {'regions': [{'name': '上描边', 'source_region': [0, 0, 4, 4], 'seed': [0, 1]},
+                              {'name': '下描边', 'source_region': [4, 0, 8, 4], 'seed': [4, 2],
+                               'reference_pixel': [0, 1]}]}
+        new = build_matrix(self.source, self.db, 8, 4, sampling='palette_vote', uniform_regions=policy)
+        for y, row in enumerate(new):
+            for x, cell in enumerate(row):
+                self.assertEqual(cell['code'], 'B' if image.getpixel((x, y))[3] else 'EMPTY')
+
+    def test_uniform_fill_cleans_near_color_but_keeps_protected_detail(self):
+        colors = json.loads(self.db.read_text(encoding='utf-8'))
+        colors['records'].append({'色号': 'G2', '附件底色HEX': '#FFCA30'})
+        self.db.write_text(json.dumps(colors), encoding='utf-8')
+        image = Image.new('RGB', (6, 4), '#FFCC33')
+        image.putpixel((1, 1), (255, 202, 48))
+        image.putpixel((3, 1), (255, 202, 48))
+        image.putpixel((5, 1), (255, 255, 255))
+        image.save(self.source)
+        policy = {'regions': [{'name': '金色平涂', 'source_region': [0, 0, 6, 4], 'seed': [0, 0]}],
+                  'protected_regions': [[3, 1, 4, 2]]}
+        raw = voted_matrix(self.source, self.db, 6, 4)
+        self.assertEqual(raw[1][1]['code'], 'G2')
+        checked = voted_matrix(self.source, self.db, 6, 4, uniform_regions=policy)
+        self.assertEqual([checked[1][x]['code'] for x in (1, 3, 5)], ['G', 'G2', 'W'])
+        self.assertNotIn('uniform_required_code', checked[1][3])
+
+    def test_uniform_policy_is_used_in_conversion_and_final_review(self):
+        image = Image.new('RGB', (16, 16), '#FFCC33')
+        ImageDraw.Draw(image).line((8, 8, 9, 8), fill='#CC0011')
+        image.save(self.source)
+        policy = {'regions': [{'name': '金色平涂', 'source_region': [0, 0, 16, 16], 'seed': [0, 0]}]}
+        config = self.dir / 'uniform.json'
+        config.write_text(json.dumps(policy), encoding='utf-8')
+        command = [sys.executable, '-X', 'utf8', str(ROOT/'modules/image_to_bead_matrix.py'),
+                   '--image', str(self.source), '--database', str(self.db), '--cols', '4', '--rows', '4',
+                   '--sampling', 'palette_vote', '--out', str(self.dir), '--uniform-policy', str(config)]
+        result = subprocess.run(command, capture_output=True, check=True)
+        exported = json.loads(result.stdout)
+        data = json.loads(Path(exported['json']).read_text(encoding='utf-8'))
+        self.assertEqual(data['provenance']['uniform_regions'], policy)
+        matrix = data['matrix']
+        self.assertGreaterEqual(matrix[2][2]['source_support']['R'], .10)
+        self.assertEqual(matrix[2][2]['uniform_required_code'], 'G')
+        matrix[2][2].update(code='R', matched_hex='#CC0011')
+        csv_path, json_path, _ = export(matrix, self.dir, provenance=data['provenance'])
+        pattern = render_pattern_preview(matrix, self.dir)
+        report = verify(json_path, csv_path, pattern, self.source, self.db, self.dir/'unused.json')
+        self.assertEqual(report['status'], 'blocked')
+        self.assertIn('平涂或描边混入其他色号', report['errors'][0])
+        corrections = self.dir / 'corrections.json'
+        corrections.write_text(json.dumps({
+            'based_on_sha256': data['matrix_sha256'],
+            'cells': [{'row': 3, 'col': 3, 'expected_code': 'G', 'code': 'R',
+                       'feature': '合成邻色', 'reason': '故意改错验证拦截'}],
+        }), encoding='utf-8')
+        rejected = self.dir / 'rejected'
+        command[command.index('--out') + 1] = str(rejected)
+        result = subprocess.run(command + ['--corrections', str(corrections)], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('平涂或描边混入其他色号', result.stderr.decode('utf-8'))
+        self.assertFalse(rejected.exists())
 
     def test_saved_chart_labels_and_colors_are_checked(self):
         font=Path('C:/Windows/Fonts/msyh.ttc')

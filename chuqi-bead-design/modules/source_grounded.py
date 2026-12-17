@@ -2,9 +2,10 @@
 from __future__ import annotations
 from collections import Counter
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from image_input import open_image
 from mard_color_matcher import load_palette, nearest_colors
+from uniform_source import uniform_source_masks
 
 
 def empty_mask(image, policy=None):
@@ -51,7 +52,8 @@ def empty_mask(image, policy=None):
     return transparent
 
 
-def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=None,background=None,quantization_colors=128):
+def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=None,background=None,
+                 quantization_colors=128,uniform_regions=None):
     if type(cols) is not int or type(rows) is not int or cols<1 or rows<1:
         raise ValueError("行列数无效")
     if fit not in ("contain","stretch"):raise ValueError("适配模式无效")
@@ -75,37 +77,86 @@ def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=
         value=tuple(color_table[index*3:index*3+3])
         lookup[index]=nearest_colors(value,palette,top_n=1)[0]['色号']
     source_labels=Image.new('L',source.size)
-    codes=['EMPTY']+sorted(set(lookup.values()))
+    supported_codes=set(lookup.values())
+    reviewed_masks = ()
+    if uniform_regions is not None:
+        # The seed can match a real palette color absent from the quantized buckets.
+        reviewed_masks = tuple(uniform_source_masks(source, empty, palette, uniform_regions))
+        supported_codes.update(code for code, _, _, _ in reviewed_masks)
+    if len(supported_codes) > 255:
+        raise ValueError('本次映射超过 255 个实体色号，请缩小色板')
+    codes=['EMPTY']+sorted(supported_codes)
     code_index={code:i for i,code in enumerate(codes)}
     # Integer labels only: source hue never becomes a geometric drawing instruction.
     for y in range(source.height):
         for x in range(source.width):
             source_labels.putpixel((x,y),0 if empty.getpixel((x,y)) else code_index[lookup[labelled.getpixel((x,y))]])
+    uniform_labels = None
+    protected = None
+    if reviewed_masks:
+        uniform_labels = Image.new('L', source.size)
+        for code, box, mask, protected in reviewed_masks:
+            index = code_index[code]
+            other_color = uniform_labels.crop(box).point(lambda value: 255 if value and value != index else 0)
+            if ImageChops.multiply(mask, other_color).getbbox():
+                raise ValueError('两个统一用色区域要求同一位置使用不同色号')
+            uniform_labels.paste(index, box, mask)
+            source_labels.paste(index, box, mask)
+    # Ignore codes not present after the explicit source-region mapping.
+    active = {index for _, index in source_labels.getcolors()}
     scale=min(cols/source.width,rows/source.height)
     width,height=(cols,rows) if fit=='stretch' else (max(1,round(source.width*scale)),max(1,round(source.height*scale)))
     left,top=(cols-width)//2,(rows-height)//2
-    scores=[]
-    for index,code in enumerate(codes):
-        layer=source_labels.point([255 if i==index else 0 for i in range(256)]).convert('L')
+
+    def project(layer, fill=0):
         small=layer.resize((width,height),Image.Resampling.BOX)
-        canvas=Image.new('L',(cols,rows),255 if code=='EMPTY' else 0)
+        canvas=Image.new('L',(cols,rows),fill)
         canvas.paste(small,(left,top))
-        scores.append(canvas)
+        return canvas
+
+    def label_mask(labels,index):
+        return labels.point([255 if i==index else 0 for i in range(256)])
+
+    indexes = sorted(active | {0})
+    scores = [(index, project(label_mask(source_labels,index),255 if index==0 else 0))
+              for index in indexes]
+    uniform_scores = []
+    protected_cells = None
+    if uniform_labels is not None:
+        uniform_scores = [(index, project(label_mask(uniform_labels,index)))
+                          for _, index in uniform_labels.getcolors() if index]
+        protected_cells = project(protected)
     refs={p['code']:p for p in palette}
     matrix=[]
     for y in range(rows):
         line=[]
         for x in range(cols):
-            weights=[layer.getpixel((x,y)) for layer in scores]
+            weights=[(index,layer.getpixel((x,y))) for index,layer in scores]
             # On a tie favor a visible source color, but never multiply arbitrary roles.
-            winner=max(range(len(codes)),key=lambda i:(weights[i],i!=0,-i))
+            winner,_=max(weights,key=lambda item:(item[1],item[0]!=0,-item[0]))
             code=codes[winner]
-            support={codes[i]:round(weight/255,6) for i,weight in enumerate(weights) if weight}
+            support={codes[i]:round(weight/255,6) for i,weight in weights if weight}
             cell={'row':y+1,'col':x+1,'code':code,'delta_e00':None,'source_support':support,'sampling_basis':'unweighted_source_label_area_vote'}
+            if uniform_scores and not protected_cells.getpixel((x,y)):
+                # Only bind cells dominated by a reviewed source region; leave mixed edges reviewable.
+                for index, layer in uniform_scores:
+                    if layer.getpixel((x,y)) >= 204:
+                        cell['uniform_required_code'] = codes[index]
+                        break
             if code!='EMPTY':cell.update(matched_hex=refs[code]['hex'],validation=refs[code]['validation'])
             line.append(cell)
         matrix.append(line)
     return matrix
+
+
+def uniform_conflicts(matrix, baseline):
+    conflicts = []
+    for y, (actual, expected) in enumerate(zip(matrix, baseline), 1):
+        for x, (cell, source_cell) in enumerate(zip(actual, expected), 1):
+            required = source_cell.get('uniform_required_code')
+            if required is not None and cell['code'] != required:
+                conflicts.append({'row': y, 'col': x, 'code': cell['code'], 'expected_code': required})
+    return conflicts
 
 
 def unsupported_cells(matrix,baseline,min_support=0.10):

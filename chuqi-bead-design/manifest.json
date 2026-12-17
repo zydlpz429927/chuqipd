@@ -1,9 +1,9 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "package_id": "CHUQI-SKILL-V5.7",
-  "version": "5.7",
-  "date": "2026-12-15",
+  "package_id": "CHUQI-SKILL-V5.8",
+  "version": "5.8",
+  "date": "2026-12-17",
   "entrypoint": "SKILL.md",
   "copyright": "初柒编写内容未经授权禁止转载、搬运及商用；外部作品权利归各自权利人",
   "inventory_excludes": [
@@ -12,7 +12,7 @@
     "*.pyc",
     "*.pyo"
   ],
-  "preserved_data_and_python_files": 18,
+  "preserved_data_and_python_files": 20,
   "research": {
     "creator_records": 12,
     "source_entries": 14,
@@ -29,13 +29,14 @@
     "runtime_performance": "not_measured",
     "default_network_mode": "local_default",
     "last_program_regression": {
-      "version": "5.7",
-      "passed": 93,
+      "version": "5.8",
+      "passed": 96,
       "rerun_in_this_update": true
     },
     "asset_use_workflow": "scenarios_reviewed",
     "attachment_review_workflow": "scenarios_reviewed",
     "attachment_byte_input": "cli_and_api_tested",
+    "uniform_source_regions": "cli_and_verifier_tested",
     "original_approval_workflow": "scenarios_reviewed",
     "guided_conversation": "scenarios_reviewed",
     "web_similarity_and_design_quality": "scenarios_reviewed",
@@ -68,8 +69,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 9580,
-      "sha256": "ede8e37e071e0162cb13b7d0b0650f7ff02d67b48cc361a0d785ece81aa12792"
+      "bytes": 9915,
+      "sha256": "d913fa93829516aab0e97a95aa5b6e5e80e47d7e710f68bdaf00b88684adbaf9"
     },
     {
       "path": "database/MARD_221色号主表_V1.0.csv",
@@ -173,8 +174,8 @@
     },
     {
       "path": "modules/image_to_bead_matrix.py",
-      "bytes": 19671,
-      "sha256": "6006ff4e046e6199ba4abe6e27f2bbf76ca5244ddc55cbc8b058b5ff6c303c11"
+      "bytes": 20724,
+      "sha256": "5ac54e063011a77755da73e1ccffca45b28d5f0e5e73b88974594d3c034626c3"
     },
     {
       "path": "modules/mard_color_matcher.py",
@@ -208,8 +209,13 @@
     },
     {
       "path": "modules/source_grounded.py",
-      "bytes": 9332,
-      "sha256": "bbe49024da2230bf5e25b59069a59b2457d794f761a2d2334f3a2fd350e50809"
+      "bytes": 11884,
+      "sha256": "2169083c63d4db314b741faf55942760c737dd1e71c3486874c48645e23ce200"
+    },
+    {
+      "path": "modules/uniform_source.py",
+      "bytes": 3676,
+      "sha256": "3e7a28a31d0822584dd37bf26dfb38d4ea5669682de7f16c2b400896f6fb6b6b"
     },
     {
       "path": "modules/V1.1_颜色匹配引擎研发记录.md",
@@ -223,8 +229,8 @@
     },
     {
       "path": "modules/verify_delivery.py",
-      "bytes": 11717,
-      "sha256": "4fc9f2a8288173ca9b57face928be6c6a49f86c59004d58ee20c521192b1b7de"
+      "bytes": 11934,
+      "sha256": "f7ca3d7055a19cf7664df2b9a74b227ccb22b7ef69fd7e6438286232dfb47cae"
     },
     {
       "path": "modules/原创查重助手说明.md",
@@ -258,8 +264,8 @@
     },
     {
       "path": "prompts/04_无图原创定装图_重建版.md",
-      "bytes": 3357,
-      "sha256": "37310176f06478ac0d6170a8d6ff87b7b4ab959d94db3afe45116ca2eeca2174"
+      "bytes": 3587,
+      "sha256": "188e15090c942ebdb9e9aaa7590ecb01ccd4b369c3d1c87f8e0a76b8736c319e"
     },
     {
       "path": "prompts/05_风格化预览_重建版.md",
@@ -308,8 +314,8 @@
     },
     {
       "path": "prompts/14_豆包通用完整提示词_重建版.md",
-      "bytes": 8527,
-      "sha256": "76844356e13665a44dc1d904b451e7b3869fdec133749caa1215d4f800f31835"
+      "bytes": 8949,
+      "sha256": "f21eaed4df34de84f4e9368cce7695a7aa42c20c27c72a7ebb2cf0b2b67df5e9"
     },
     {
       "path": "prompts/15_即梦可灵等图像模型适配说明.md",
@@ -373,8 +379,8 @@
     },
     {
       "path": "references/locked-original-series.md",
-      "bytes": 3029,
-      "sha256": "b95ddaf81d3361933f13fff24c2be8f1941ac633218422a586cfb055e6eb42af"
+      "bytes": 3326,
+      "sha256": "4871bca8cd40350307bb03bd3acce6ffd35addd4c48be90c6cbca060e446443e"
     },
     {
       "path": "references/method-source-ledger-v48.json",
@@ -423,8 +429,8 @@
     },
     {
       "path": "references/source-supported-production.md",
-      "bytes": 5728,
-      "sha256": "0a19cd586ba0d13b562657b384ddd34a6e7e0691ee3ff4cb34ee4b0e95280e53"
+      "bytes": 7230,
+      "sha256": "c109a39c5fed89aaf6e8e7fa3e9651b35502cd647721e0661e30a87f431a05c3"
     },
     {
       "path": "references/user-conversation.md",
@@ -433,8 +439,8 @@
     },
     {
       "path": "SKILL.md",
-      "bytes": 29160,
-      "sha256": "278b3589df86c85526ccf6d5e61a79baf5ca95ef343bf4bba221be6ae489735f"
+      "bytes": 29658,
+      "sha256": "341ea60a48e6c044b3533ccaff838869944434d25e641a52448af531dabf8e0e"
     },
     {
       "path": "tests/test_detail_preservation.py",
@@ -473,8 +479,8 @@
     },
     {
       "path": "tests/test_source_grounded.py",
-      "bytes": 7191,
-      "sha256": "832340c763c1420fd934054ae3cbcd1caae2f9152d48dcb3ef55db5fccd60f6b"
+      "bytes": 11717,
+      "sha256": "6bd14f5a1ea6230112604f82cbdc004d0f773cbcfb2ed3c99ea95810cbfaa945"
     },
     {
       "path": "tests/V4.2_原创原图与品牌交付验收.md",
@@ -582,14 +588,19 @@
       "sha256": "705b442c9562d3bab8b15a5b64a127732b94131891bfdf3377985da5afeeebfb"
     },
     {
+      "path": "tests/V5.8_验证记录_2026-12-17.md",
+      "bytes": 730,
+      "sha256": "1a31d4ccbfd50abf19e1ee98e32ab0dea09f79e0f54e7574b709499204400adc"
+    },
+    {
       "path": "tests/验收测试集.md",
       "bytes": 1601,
       "sha256": "4c19f40c02e0bf1d5813351b19e38c24c3cc9a1d905d459edcca17b5f0bf389a"
     },
     {
       "path": "安装与调用说明.md",
-      "bytes": 7369,
-      "sha256": "df0e8125f9301a3b22ecd1360c0f694dcd856b9625e08b8e5b0ef5ea32f5d0ab"
+      "bytes": 7646,
+      "sha256": "bfb881532c080dd8ebdfa538a26de5afc9e935a5a72ba1886f2f204b36c5d665"
     }
   ]
 }

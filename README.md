@@ -1,17 +1,19 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V5.7｜仓库按用户要求公开。
+账号117148516｜当前版本 V5.8｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V5.7 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V5.7 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.7_完整封装.zip)
+- [V5.8 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V5.8 ZIP](初柒_CHUQI_拼豆全流程Skill_V5.8_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V5.7_验证记录_2026-12-15.md)
+- [验证记录](chuqi-bead-design/tests/V5.8_验证记录_2026-12-17.md)
+
+V5.8 检查原创插画的平涂和描边。转格时按原图归并相近颜色，保护真实细节，并拦截统一色区内的错误色号。[平涂与描边统一用色](chuqi-bead-design/references/source-supported-production.md#平涂与描边统一用色)
 
 V5.7 支持 [聊天附件直接识图与制图](chuqi-bead-design/references/attachment-intake.md)。本地或连接调用可使用当前聊天图片；有原始附件数据时，转换与核对直接读取，无需用户另存图片。
 
@@ -43,6 +45,6 @@ V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者�
 
 逐格色号、原图交付、初柒品牌展示、豆好拼纯净导入规则及 MARD 221 原始资料继续保留。H1仍待核对。未实测的平台出图与豆好拼导入不写成通过；本包不提供全网无同款或版权认证。
 
-新任务以 V5.7 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史版本通过 Git 提交记录追溯。
+新任务以 V5.8 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史版本通过 Git 提交记录追溯。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。
