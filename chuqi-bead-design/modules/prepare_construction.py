@@ -164,7 +164,7 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
     matrix, fingerprint, provenance = load_matrix(matrix_path, database)
     board_lock = None
     if "board_lock" in provenance or "visible_reference" in provenance or (
-        original and provenance.get("pipeline_version") in ("6.1", "6.2", "6.4", PIPELINE_VERSION)
+        original and provenance.get("pipeline_version") in ("6.1", "6.2", "6.4", "6.5", PIPELINE_VERSION)
     ):
         board_lock = require_board_lock(provenance.get("board_lock"), len(matrix[0]), len(matrix))
         if board_size is not None and tuple(board_size) != (board_lock["board_cols"], board_lock["board_rows"]):

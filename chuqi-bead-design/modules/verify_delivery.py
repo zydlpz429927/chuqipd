@@ -72,7 +72,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             result["outside_scope"].append("聊天原图原始像素和源色色差的自动核对")
             result.update(source_access="visible_only", visible_reference=visible_reference)
         if "board_lock" in provenance or visible_reference is not None or (
-            strict_original and provenance.get("pipeline_version") in ("6.1", "6.2", "6.4", PIPELINE_VERSION)
+            strict_original and provenance.get("pipeline_version") in ("6.1", "6.2", "6.4", "6.5", PIPELINE_VERSION)
         ):
             board_lock = require_board_lock(provenance.get("board_lock"), cols, rows)
             require(provenance["fit"] == "contain", "锁定规格后禁止拉伸")

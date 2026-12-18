@@ -10,12 +10,12 @@ from __future__ import annotations
 import argparse, csv, json, math, hashlib, copy
 from collections import Counter
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 from board_spec import check_canvas, require_board_lock
 from image_input import image_argument, open_image, require_visible_reference, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "6.5"
+PIPELINE_VERSION = "6.6"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -226,40 +226,11 @@ def render_pattern_preview(matrix, outdir, stem="chuqi_pattern", scale=8):
     im.resize((cols*scale, rows*scale), Image.Resampling.NEAREST).save(path)
     return path
 
-def render_preview(matrix, counts, outdir, stem="chuqi_pattern", cell=16):
-    outdir = Path(outdir)
-    rows, cols = len(matrix), len(matrix[0])
-    margin = 42
-    width, height = margin*2 + cols*cell, margin*2 + rows*cell
-    im = Image.new("RGB",(width,height),(250,250,250))
-    d = ImageDraw.Draw(im)
-    # Map matched HEX from each matrix cell; EMPTY stays transparent-style light gray.
-    for y,row in enumerate(matrix):
-        for x,c in enumerate(row):
-            if c["code"] == "EMPTY":
-                color = (238,238,238)
-            else:
-                hx = c["matched_hex"].lstrip("#")
-                color = tuple(int(hx[i:i+2],16) for i in (0,2,4))
-            x0,y0 = margin+x*cell, margin+y*cell
-            d.rectangle((x0,y0,x0+cell-1,y0+cell-1),fill=color,outline=(190,190,190))
-    # 10-cell major guide lines
-    for x in range(0,cols+1,10):
-        xx=margin+x*cell
-        d.line((xx,margin,xx,margin+rows*cell),fill=(65,65,65),width=2)
-    for y in range(0,rows+1,10):
-        yy=margin+y*cell
-        d.line((margin,yy,margin+cols*cell,yy),fill=(65,65,65),width=2)
-    # coordinate ticks
-    for x in range(cols):
-        if x%5==0:
-            d.text((margin+x*cell,margin-17),str(x+1),fill=(30,30,30))
-    for y in range(rows):
-        if y%5==0:
-            d.text((4,margin+y*cell),str(y+1),fill=(30,30,30))
-    p=outdir/f"{stem}_grid_preview.png"
-    im.save(p)
-    return p
+def render_preview(matrix, counts, outdir, stem="chuqi_pattern", cell=16, font_path=None, title=None):
+    from render_pixel_art import render_grid_art
+    path=Path(outdir)/f"{stem}_grid_preview.png"
+    render_grid_art(matrix,counts,path,cell=cell,font_path=font_path,title=title)
+    return path
 
 def main():
     ap=argparse.ArgumentParser()
@@ -383,7 +354,8 @@ def main():
         from source_grounded import source_mixing
         mixing = source_mixing(matrix, baseline)
     csvp,jsonp,counts=export(matrix,args.out,args.stem,provenance=provenance)
-    png=render_preview(matrix,counts,args.out,args.stem)
+    preview_font=args.construction_font if args.construction_font and Path(args.construction_font).is_file() else None
+    png=render_preview(matrix,counts,args.out,args.stem,font_path=preview_font,title=args.title)
     pattern=render_pattern_preview(matrix,args.out,args.stem)
     pure=None
     if args.sampling == "locked":
