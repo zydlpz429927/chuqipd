@@ -11,6 +11,8 @@ from stroke_projection import stroke_summary
 from render_construction import render_construction,verify_construction
 from image_to_bead_matrix import build_matrix,export,render_pattern_preview,matrix_fingerprint
 from verify_delivery import verify,sha
+from review_detail_regions import write_detail_review
+from test_region_review import complete_fixture
 
 
 class SourceGrounded(unittest.TestCase):
@@ -129,9 +131,12 @@ class SourceGrounded(unittest.TestCase):
         rendered=json.loads(subprocess.run(command,capture_output=True,check=True).stdout)
         matrix, csv_path, preview=map(Path,(rendered["json"],rendered["csv"],rendered["pattern_preview"]))
         review=self.dir/"review.json"
+        detail=write_detail_review(new,self.dir/"detail",artwork=self.source)
+        complete_fixture(detail)
         review.write_text(json.dumps({
             "source_sha256":sha(self.source),"pattern_sha256":sha(preview),
             "final_matrix_sha256":rendered["matrix_sha256"],"source_original_confirmed":True,
+            "detail_review":str(detail),
             "reviewed_by":"合成回归","required_feature_ids":["line"],
             "features":[{"id":"line","status":"passed","source_region":[10,44,230,46],
                          "source_observation":"原图一像素细线","result_observation":"目标12格连续色线",
@@ -140,6 +145,15 @@ class SourceGrounded(unittest.TestCase):
         result=verify(matrix,csv_path,preview,self.source,self.db,review)
         self.assertEqual(result["status"],"scoped_checks_passed")
         self.assertEqual(result["stroke_review"]["restored_cells"],12)
+        font=Path("C:/Windows/Fonts/msyh.ttc")
+        if font.is_file():
+            from prepare_construction import prepare
+            with self.assertRaisesRegex(ValueError,"逐区放大"):
+                prepare(matrix,self.db,self.dir/"not_reviewed","TEST",board_size=(6,4),font=font)
+            gate=self.dir/"gate.json"
+            gate.write_text(json.dumps(result),encoding="utf-8")
+            boards=prepare(matrix,self.db,self.dir/"boards","TEST",board_size=(6,4),font=font,review_report=gate)
+            self.assertEqual(sum(board["checked_cells"] for board in boards["boards"]),96)
 
     def test_diagonal_ink_follows_source_and_preserves_real_gap(self):
         image = Image.new("RGB",(160,160),"#FFCC33")
@@ -289,6 +303,10 @@ class SourceGrounded(unittest.TestCase):
                                             'pattern_sha256': 'stale', 'user_message': '测试批准'}
         self.assertEqual(check()['status'], 'blocked')
         review['pixel_preview_approval']['pattern_sha256'] = sha(pattern)
+        detail=write_detail_review(json.loads(matrix.read_text(encoding="utf-8"))["matrix"],
+                                   self.dir/"detail",artwork=self.source)
+        complete_fixture(detail)
+        review["detail_review"]=str(detail)
         report = check()
         self.assertEqual(report['status'], 'scoped_checks_passed')
         self.assertEqual(report['matrix_file_sha256'], sha(matrix))

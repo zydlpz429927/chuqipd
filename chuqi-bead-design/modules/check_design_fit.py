@@ -13,6 +13,7 @@ from image_to_bead_matrix import matrix_fingerprint, pattern_pixels
 from mard_color_matcher import load_palette, nearest_colors
 from prepare_construction import review_geometry
 from review_color_layout import review_colors
+from review_detail_regions import write_detail_review
 from source_grounded import empty_mask, source_mixing, voted_matrix
 from stroke_projection import stroke_summary
 from uniform_source import source_box
@@ -175,6 +176,8 @@ def check_design(image, database, lock, features, output, *, allowed_codes=None,
         policy_file = output/"stroke_policy.json"
         policy_file.write_text(json.dumps(stroke_policy,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         report["stroke_policy"] = policy_file.name
+    detail_path=write_detail_review(matrix,output/"detail_review",artwork=image)
+    report["detail_review"]=detail_path.relative_to(output).as_posix()
     (output/"preflight.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     return report
 

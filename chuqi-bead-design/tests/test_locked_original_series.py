@@ -18,6 +18,8 @@ from image_to_bead_matrix import PIPELINE_VERSION, build_matrix, export, main, m
 from prepare_construction import prepare
 from render_construction import render_construction
 from verify_delivery import sha, verify
+from review_detail_regions import write_detail_review
+from test_region_review import complete_fixture
 
 FONT = Path("C:/Windows/Fonts/msyh.ttc")
 
@@ -149,6 +151,9 @@ class LockedOriginalSeries(unittest.TestCase):
                 "required_feature_ids":["mark"], "features":[{"id":"mark","status":"passed",
                  "source_observation":"聊天原图中的金色、白色和留空","result_observation":"逐一可辨",
                  "source_region":[1,2,6,5],"evidence":{"path":evidence.name,"sha256":sha(evidence)}}]}
+        detail=write_detail_review(self.build(),self.out/"detail",visible_reference=reference)
+        complete_fixture(detail)
+        data["detail_review"]=str(detail)
 
         def check():
             review.write_text(json.dumps(data), encoding="utf-8")
@@ -226,6 +231,11 @@ class LockedOriginalSeries(unittest.TestCase):
         self.assertIn("复核记录的规格", check(artwork)["errors"][0])
         review_data.update(board_lock=lock, approved_artwork_sha256=sha(artwork))
         review.write_text(json.dumps(review_data), encoding="utf-8")
+        self.assertIn("逐区放大复核记录",check(artwork)["errors"][0])
+        detail=write_detail_review(matrix,self.out/"detail",artwork=artwork)
+        complete_fixture(detail)
+        review_data["detail_review"]=str(detail)
+        review.write_text(json.dumps(review_data),encoding="utf-8")
         self.assertEqual(check(artwork)["status"], "locked_original_checks_passed")
         with Image.open(chart) as raw:
             changed=raw.copy()

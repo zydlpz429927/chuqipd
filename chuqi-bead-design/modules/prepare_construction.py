@@ -164,7 +164,7 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
     matrix, fingerprint, provenance = load_matrix(matrix_path, database)
     board_lock = None
     if "board_lock" in provenance or "visible_reference" in provenance or (
-        original and provenance.get("pipeline_version") in ("6.1", "6.2", PIPELINE_VERSION)
+        original and provenance.get("pipeline_version") in ("6.1", "6.2", "6.4", PIPELINE_VERSION)
     ):
         board_lock = require_board_lock(provenance.get("board_lock"), len(matrix[0]), len(matrix))
         if board_size is not None and tuple(board_size) != (board_lock["board_cols"], board_lock["board_rows"]):
@@ -191,6 +191,13 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
                 or report.get('matrix_file_sha256') != sha256_input(matrix_path)
                 or report.get('matrix_sha256') != fingerprint):
                 raise ValueError('本版仍需像素稿确认，请提供通过复核的同版报告后再分板')
+    if board_size and provenance.get("pipeline_version") in ("6.5",PIPELINE_VERSION):
+        approved = json.loads(Path(review_report).read_text(encoding="utf-8")) if review_report else {}
+        if (approved.get("status") not in ("scoped_checks_passed","locked_original_checks_passed","locked_visual_checks_passed")
+                or approved.get("matrix_file_sha256") != sha256_input(matrix_path)
+                or approved.get("matrix_sha256") != fingerprint
+                or approved.get("detail_review",{}).get("status") != "all_regions_reviewed"):
+            raise ValueError("分板前请先完成同版逐区放大核对并提供正式复核报告")
     if not work_id or any(char in work_id for char in '<>:"/\\|?*') or work_id in (".", ".."):
         raise ValueError("请提供可用于文件名的作品编号")
     output = Path(output)

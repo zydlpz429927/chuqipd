@@ -15,7 +15,7 @@ from board_spec import check_canvas, require_board_lock
 from image_input import image_argument, open_image, require_visible_reference, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "6.4"
+PIPELINE_VERSION = "6.5"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""

@@ -72,7 +72,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             result["outside_scope"].append("聊天原图原始像素和源色色差的自动核对")
             result.update(source_access="visible_only", visible_reference=visible_reference)
         if "board_lock" in provenance or visible_reference is not None or (
-            strict_original and provenance.get("pipeline_version") in ("6.1", "6.2", PIPELINE_VERSION)
+            strict_original and provenance.get("pipeline_version") in ("6.1", "6.2", "6.4", PIPELINE_VERSION)
         ):
             board_lock = require_board_lock(provenance.get("board_lock"), cols, rows)
             require(provenance["fit"] == "contain", "锁定规格后禁止拉伸")
@@ -155,7 +155,8 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(all(isinstance(i,str) for i in ids),"细节编号格式无效")
         require(len(ids)==len(required) and len(set(ids))==len(ids) and set(ids)==set(required),"关键特征有漏检或重复")
         require(not review.get("accepted_simplifications"),"有接受简化项，只能按简化交付，不能通过严格保真门禁")
-        with open_image(source_path) as original:
+        region_artwork=approved_artwork if sampling=="locked" and approved_artwork is not None else source_path
+        with open_image(region_artwork) as original:
             width,height=original.size
         for feature in features:
             require(feature.get("status")=="passed","关键细节失败、未核对或仅声称已修补")
@@ -171,6 +172,15 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             require(path.is_file() and sha(path)==evidence.get("sha256"),"局部审阅凭据缺失或已改变")
             with Image.open(path) as proof:
                 proof.verify()
+        if provenance.get("pipeline_version") in ("6.5",PIPELINE_VERSION) or review.get("detail_review") is not None:
+            from review_detail_regions import verify_detail_review
+            detail_path=review.get("detail_review")
+            require(isinstance(detail_path,str) and detail_path.strip(),"缺少本版逐区放大复核记录")
+            result["detail_review"]=verify_detail_review(
+                Path(review_path).parent/detail_path,matrix,
+                artwork=None if visible_reference is not None else region_artwork,
+                visible_reference=visible_reference,fit=provenance["fit"])
+            result["matrix_file_sha256"]=sha(matrix_path)
         status="scoped_checks_passed"
         if strict_original:
             from render_construction import verify_construction

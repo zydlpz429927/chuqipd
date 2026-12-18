@@ -24,7 +24,7 @@
 
 像素稿通过原图局部核对后，锁定与插画分开保存的可施工像素母版。要求一比一逐格交付时，确认用哪一版像素稿施工，再用 `modules/image_to_bead_matrix.py` 的 `--sampling locked` 读取该母版，用 `--allowed-codes` 指定本项目的真实色号。每个实体像素的 RGB 须对应锁定色板中的唯一色号，留空透明，白豆保留为不透明实色。格号、纯净图、用豆量和施工图从同一矩阵输出。需要修格时回到像素稿依据原图修补，复核并重新锁定后再导出。
 
-按 [细节保真](detail-fidelity.md) 记录插画和像素稿的位置、观察和实际对照证据。对最终施工文件执行 `modules/verify_delivery.py` 的 `--strict-original` 检查，使用一像素一格纯净PNG作为 `--pattern`，并提供实际编号施工PNG `--construction` 与其字体 `--font`。两种原图获取路线都逐格核对 CSV、纯净图和施工图。可见原图路径返回 `locked_visual_checks_passed`，原始附件取色留待用户选择。存在错色、漏细节或审阅失败时继续修补。原图文件可得时交付已确认插画和品牌展示副本；只可见时引用聊天中的确认图并如实登记。
+按 [细节保真](detail-fidelity.md#逐区放大比较并修整) 实际逐区放大插画和最终像素稿并完成全区域复核记录。对最终施工文件执行 `modules/verify_delivery.py` 的 `--strict-original` 检查，使用一像素一格纯净PNG作为 `--pattern`，并提供实际编号施工PNG `--construction` 与其字体 `--font`。两种原图获取路线都核对分区证据、CSV、纯净图和施工图。可见原图路径返回 `locked_visual_checks_passed`，原始附件取色留待用户选择。存在错色、漏细节或审阅失败时继续修补。原图文件可得时交付已确认插画和品牌展示副本；只可见时引用聊天中的确认图并如实登记。
 
 ## 可拆可合的系列预览
 
