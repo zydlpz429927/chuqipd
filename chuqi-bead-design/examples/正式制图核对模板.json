@@ -1,7 +1,14 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "skill_version": "6.2",
+  "skill_version": "6.3",
+  "original_preflight": {
+    "trial_report": null,
+    "source_reference": null,
+    "preview_reference": null,
+    "visual_status": "not_reviewed",
+    "observations": []
+  },
   "board_lock": null,
   "approved_artwork_sha256": null,
   "visible_reference": null,

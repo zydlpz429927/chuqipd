@@ -1,8 +1,8 @@
 {
   "brand": "初柒 CHU QI",
   "account": "117148516",
-  "package_id": "CHUQI-SKILL-V6.2",
-  "version": "6.2",
+  "package_id": "CHUQI-SKILL-V6.3",
+  "version": "6.3",
   "date": "2026-12-18",
   "entrypoint": "SKILL.md",
   "copyright": "初柒编写内容未经授权禁止转载、搬运及商用；外部作品权利归各自权利人",
@@ -34,8 +34,8 @@
     "runtime_performance": "not_measured",
     "default_network_mode": "local_default",
     "last_program_regression": {
-      "version": "6.2",
-      "passed": 103,
+      "version": "6.3",
+      "passed": 106,
       "rerun_in_this_update": true
     },
     "asset_use_workflow": "scenarios_reviewed",
@@ -73,7 +73,8 @@
     },
     "douhaopin_in_app_import": "not_run",
     "original_board_lock": "cli_and_verifier_tested",
-    "visible_reference": "synthetic_cli_and_verifier_tested"
+    "visible_reference": "synthetic_cli_and_verifier_tested",
+    "original_preflight": "synthetic_feature_detection_and_trial_tested"
   },
   "h1_status": "待核对",
   "files": [
@@ -84,8 +85,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 11456,
-      "sha256": "6d6702e3b508b5f3a9d47ad84b5e9b7fbe5ac581575287a149310c195ac379cb"
+      "bytes": 11924,
+      "sha256": "1c783924b0e7136ef2623649f3bb211181ba8fab908bd0af6add6031c5f0a122"
     },
     {
       "path": "database/MARD_221色号主表_V1.0.csv",
@@ -138,14 +139,19 @@
       "sha256": "c930e00e2d333eda871153ff05d12f5f2ebecd6cc21ea45da964a59f34feb5e9"
     },
     {
+      "path": "examples/原创试转细节模板.json",
+      "bytes": 121,
+      "sha256": "9b9a60944e76b342cc21b5f0327d96d24a7a3b2354ee20f0e1d5ba8192a8c376"
+    },
+    {
       "path": "examples/原创钉板规格模板.json",
       "bytes": 122,
       "sha256": "99514373c3f29b2735c7407f6d0fab221c331e620b7909589f87f7565e876862"
     },
     {
       "path": "examples/原创项目交付检查清单.md",
-      "bytes": 1721,
-      "sha256": "a2f878a617322af59b9038393a72d2ba095ed1cb296247ad9d55e544dbbfe1bd"
+      "bytes": 1882,
+      "sha256": "2a7af8c7a8062fe423bd5bddef9de145bd0d156f5feddd18fa680f8ae4dd2485"
     },
     {
       "path": "examples/参考转译与独立设计模板.json",
@@ -159,8 +165,8 @@
     },
     {
       "path": "examples/正式制图核对模板.json",
-      "bytes": 760,
-      "sha256": "964c23618327d215fe190133c9bc1acc393802adb1466bb25cc4e17aab1af33d"
+      "bytes": 945,
+      "sha256": "c13506ea9201667adead480f404475fcb00d65b594c0eefa0c4e65d806cced8e"
     },
     {
       "path": "examples/源图生产策略模板.json",
@@ -191,6 +197,11 @@
       "path": "modules/board_spec.py",
       "bytes": 1346,
       "sha256": "986a2096dfe7bea21047a6552ccecb140c7c79e907064395500d8df24ca6df09"
+    },
+    {
+      "path": "modules/check_design_fit.py",
+      "bytes": 7744,
+      "sha256": "2fdce031d366469af599eed5eee0247fab2e7d7a77608f7097b25a0aa59a575c"
     },
     {
       "path": "modules/compose_previews.py",
@@ -274,8 +285,8 @@
     },
     {
       "path": "modules/模块说明.md",
-      "bytes": 4005,
-      "sha256": "d0ef43139b22e43d736c32c27e4d75434072343b47b9b3935e608c086394b965"
+      "bytes": 4285,
+      "sha256": "e943346b5550af86ed899f3a2928ecf3fd867ed481ba78bd0ba79b808c53ee27"
     },
     {
       "path": "modules/豆好拼适配测试协议_V1.0.md",
@@ -299,8 +310,8 @@
     },
     {
       "path": "prompts/04_无图原创定装图_重建版.md",
-      "bytes": 3557,
-      "sha256": "d2eaf17822b4404a8413db529cceadeb3f54abf10ac1c726c65e22e747f8bf6a"
+      "bytes": 3620,
+      "sha256": "a6b5b67c80690029e1aaccf03d2adffc6f57b83813641c0bef1bbb1025e93646"
     },
     {
       "path": "prompts/05_风格化预览_重建版.md",
@@ -349,8 +360,8 @@
     },
     {
       "path": "prompts/14_豆包通用完整提示词_重建版.md",
-      "bytes": 9425,
-      "sha256": "041dbfcdf1be3a6457b87481db2e2ac8fd790e0329886d6a8572ba45a9bfa2ec"
+      "bytes": 9620,
+      "sha256": "3f08dabd72fbaf5369dca9d968071ae5f53bff3cc358d299fcb16e3078564479"
     },
     {
       "path": "prompts/15_即梦可灵等图像模型适配说明.md",
@@ -414,8 +425,8 @@
     },
     {
       "path": "references/locked-original-series.md",
-      "bytes": 4993,
-      "sha256": "b46352b9b36be29f1c78240663e60e316929cd3a42e8e3c4e6ed46b67852b469"
+      "bytes": 4975,
+      "sha256": "4ea7b49f19975a0d316ca852ff89628432745c64c87e2daa9585f57431206df7"
     },
     {
       "path": "references/method-source-ledger-v48.json",
@@ -429,13 +440,18 @@
     },
     {
       "path": "references/original-design-workflow.md",
-      "bytes": 8049,
-      "sha256": "30936895e2088d15f50bc7be256b3436fb226e7f7c1ab648e347df40df7a6fbb"
+      "bytes": 8106,
+      "sha256": "59ed6065677e483902061c763f93e75ce15d1b1051c1a8cf204695a8a09b807b"
     },
     {
       "path": "references/original-generation-routing.md",
       "bytes": 3207,
       "sha256": "a8199b7469b3dd29d773f277a067cbcf216c77a62ffb30dcb927d8ec5e397767"
+    },
+    {
+      "path": "references/original-printability.md",
+      "bytes": 4417,
+      "sha256": "0adc9259a03d41c8ff14fca07b50b1dcf22aaa15d709d8ae2f7fc03742f015f5"
     },
     {
       "path": "references/platform-adaptation.md",
@@ -474,13 +490,18 @@
     },
     {
       "path": "references/user-conversation.md",
-      "bytes": 7746,
-      "sha256": "1270ca1c14a4c86e1037123e32417dbdb1e0f4e3609835f7ca1f1faa4e1599c2"
+      "bytes": 8225,
+      "sha256": "f40f740a0d3136323839077a5c2af5e8fb318ce0aae51f4311b9baee817f9c86"
     },
     {
       "path": "SKILL.md",
-      "bytes": 31439,
-      "sha256": "c91de9db50f0c20d078ac45d18dc4725b622a5ae838c0205a55ff9ea71e8765a"
+      "bytes": 31587,
+      "sha256": "4d39647c67c34b235d630a8770f4b1b564a542c01139d71386d8d21aeace002e"
+    },
+    {
+      "path": "tests/test_design_fit.py",
+      "bytes": 3375,
+      "sha256": "9ab186f638c0483ca83131c5fd45b2d92ac3bbd5d9ea9bb95ad474300523b777"
     },
     {
       "path": "tests/test_detail_preservation.py",
@@ -653,14 +674,19 @@
       "sha256": "df11c3fcdc9f8f882615930ef92f03a9df96ea31b42bbc04b75bfec2615e42ea"
     },
     {
+      "path": "tests/V6.3_验证记录_2026-12-18.md",
+      "bytes": 720,
+      "sha256": "5638be9b9e354103902120ff2b1e0dd61cea93f7dc496ac9cd99a42fb98171b0"
+    },
+    {
       "path": "tests/验收测试集.md",
       "bytes": 1601,
       "sha256": "4c19f40c02e0bf1d5813351b19e38c24c3cc9a1d905d459edcca17b5f0bf389a"
     },
     {
       "path": "安装与调用说明.md",
-      "bytes": 7513,
-      "sha256": "5b6134c6b7efd48b55b5f77f3258f6c6b66b8cb1dc0564c4a3476d07c9282f9f"
+      "bytes": 7657,
+      "sha256": "2641311e111617a7661a4e772db0db9ae329b3090f421dec8ec553ccb590c13f"
     }
   ]
 }
