@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 from PIL import Image
 from board_spec import check_canvas, require_board_lock
-from image_input import image_argument, open_image, sha256_input as sha
+from image_input import image_argument, open_image, require_visible_reference, sha256_input as sha
 from image_to_bead_matrix import PIPELINE_VERSION, build_matrix, matrix_fingerprint
 from mard_color_matcher import load_palette
 
@@ -63,14 +63,25 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             require(construction_path and font_path,"必须提供实际施工PNG及所用字体，逐格核对色块与编号")
         board_lock = None
         artwork_sha = None
-        if "board_lock" in provenance or (strict_original and provenance.get("pipeline_version") == PIPELINE_VERSION):
+        visible_reference = None
+        if "visible_reference" in provenance:
+            visible_reference = require_visible_reference(provenance["visible_reference"])
+            require(sampling == "locked" and provenance.get("approved_artwork_sha256") is None and approved_artwork is None,
+                    "可见原图路线必须以像素母版核对，不得冒报原图文件")
+            require(strict_original, "可见原图路线需核对实际施工图和最终像素母版")
+            result["outside_scope"].append("聊天原图原始像素和源色色差的自动核对")
+            result.update(source_access="visible_only", visible_reference=visible_reference)
+        if "board_lock" in provenance or visible_reference is not None or (
+            strict_original and provenance.get("pipeline_version") in ("6.1", PIPELINE_VERSION)
+        ):
             board_lock = require_board_lock(provenance.get("board_lock"), cols, rows)
             require(provenance["fit"] == "contain", "锁定规格后禁止拉伸")
-            artwork = approved_artwork if sampling == "locked" else source_path
-            require(artwork is not None, "请提供已确认的插画原图，以便核对规格和版本")
-            artwork_sha = sha(artwork)
-            require(artwork_sha == provenance.get("approved_artwork_sha256"), "已确认的插画原图版本不符")
-            check_canvas(artwork, board_lock)
+            if visible_reference is None:
+                artwork = approved_artwork if sampling == "locked" else source_path
+                require(artwork is not None, "请提供已确认的插画原图，以便核对规格和版本")
+                artwork_sha = sha(artwork)
+                require(artwork_sha == provenance.get("approved_artwork_sha256"), "已确认的插画原图版本不符")
+                check_canvas(artwork, board_lock)
         allowed=provenance.get("allowed_codes")
         if allowed is not None:
             require(isinstance(allowed,list) and bool(allowed) and all(isinstance(c,str) and c in palette for c in allowed),"锁定色板无效")
@@ -115,6 +126,8 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
         require(review.get("source_sha256")==sha(source_path) and review.get("final_matrix_sha256")==fingerprint,"细节审阅不是针对当前原图与最终母版")
         require(review.get("pattern_sha256")==sha(pattern_path),"细节审阅对应的预览已改变")
         require(review.get("source_original_confirmed") is True,"原图未确认")
+        if visible_reference is not None:
+            require(review.get("visible_reference") == visible_reference, "复核记录不是针对当前已确认的聊天原图")
         if board_lock is not None:
             require(review.get("board_lock") == board_lock and
                     review.get("approved_artwork_sha256") == artwork_sha,
@@ -164,7 +177,11 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             }
             result["outside_scope"].remove("品牌施工图排版/格内文字逐格OCR")
             result["outside_scope"].append("品牌页眉页脚及其他版式的目视检查")
-            status="locked_original_checks_passed"
+            if visible_reference is not None:
+                result["checked_files_sha256"]["pixel_master"] = result["checked_files_sha256"].pop("original")
+                status="locked_visual_checks_passed"
+            else:
+                status="locked_original_checks_passed"
         result.update(status=status,matrix_sha256=fingerprint,source_sha256=sha(source_path),checked_cells=rows*cols,manual_feature_records=len(features))
     except (ValueError,TypeError,KeyError,IndexError,OSError) as exc:
         result["errors"].append(str(exc))
@@ -183,14 +200,17 @@ def main():
     ap.add_argument("--cell-size",type=int,default=36)
     args=ap.parse_args()
     try:
+        if args.source == "-" and args.approved_artwork == "-":
+            raise ValueError("单个输入流只能传一张图片，另一张使用程序已有的临时文件或路径")
         source = image_argument(args.source)
+        approved_artwork = image_argument(args.approved_artwork) if args.approved_artwork else None
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
-    result=verify(args.matrix,args.csv,args.pattern,source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size,approved_artwork=args.approved_artwork)
+    result=verify(args.matrix,args.csv,args.pattern,source,args.database,args.review,strict_original=args.strict_original,construction_path=args.construction,font_path=args.font,cell_size=args.cell_size,approved_artwork=approved_artwork)
     Path(args.report).parent.mkdir(parents=True,exist_ok=True)
     Path(args.report).write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    raise SystemExit(0 if result["status"] in ("scoped_checks_passed","locked_original_checks_passed") else 2)
+    raise SystemExit(0 if result["status"] in ("scoped_checks_passed","locked_original_checks_passed","locked_visual_checks_passed") else 2)
 
 
 if __name__=="__main__":

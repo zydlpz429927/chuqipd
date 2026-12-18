@@ -24,3 +24,13 @@ def open_image(source):
 def sha256_input(source):
     content = source if isinstance(source, bytes) else Path(source).read_bytes()
     return hashlib.sha256(content).hexdigest()
+
+
+def require_visible_reference(record):
+    """Acknowledge which confirmed chat image was viewed without claiming original bytes."""
+    if not isinstance(record, dict) or any(
+        not isinstance(record.get(key), str) or not record[key].strip()
+        for key in ("reference", "user_message")
+    ):
+        raise ValueError("请记录实际看过的聊天原图版本及用户对原图的确认")
+    return record

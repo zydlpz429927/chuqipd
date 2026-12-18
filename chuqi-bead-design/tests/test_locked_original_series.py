@@ -1,12 +1,13 @@
 """回归：锁定原图须保留所有细节色格，多款合图不得重新配色。"""
 from contextlib import redirect_stderr, redirect_stdout
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 from PIL import Image
 
@@ -116,6 +117,74 @@ class LockedOriginalSeries(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "确认的钉板"):
             prepare(matrix_path, self.database, self.out/"invalid_boards", "CQ-TEST",
                     board_size=(7, 10), font=FONT)
+
+    @unittest.skipUnless(FONT.is_file(),"需要实际中文字体")
+    def test_chat_visible_original_allows_construction_without_original_file(self):
+        # Only the pixel master is accessible to the program. The original lives in chat.
+        lock = {"cols": 8, "rows": 8, "board_cols": 10, "board_rows": 10,
+                "bead_mm": 5, "user_message": "用10×10板，做8×8格。"}
+        reference = {"reference": "合成测试对话第一张确认图", "user_message": "这张原图确定，继续"}
+        lock_path, reference_path = self.out/"lock.json", self.out/"reference.json"
+        lock_path.write_text(json.dumps(lock), encoding="utf-8")
+        reference_path.write_text(json.dumps(reference), encoding="utf-8")
+        args = ["matrix", "--image", str(self.source), "--database", str(self.database),
+                "--out", str(self.out), "--board-lock", str(lock_path), "--sampling", "locked",
+                "--allowed-codes", *self.palette, "--construction-font", str(FONT)]
+        captured = StringIO()
+        with patch("sys.argv", args + ["--visible-reference", str(reference_path)]), redirect_stdout(captured):
+            main()
+        outputs = json.loads(captured.getvalue())
+        self.assertEqual(outputs["source_access"], "visible_only")
+        pure, chart = Path(outputs["pure_pattern"]), outputs["construction"]["path"]
+        with Image.open(pure) as image:
+            self.assertEqual(image.size, (8, 8))
+        provenance = json.loads(Path(outputs["json"]).read_text(encoding="utf-8"))["provenance"]
+        self.assertIsNone(provenance["approved_artwork_sha256"])
+        evidence = self.out/"evidence.png"
+        self.image.crop((1,2,6,5)).save(evidence)
+        review = self.out/"review.json"
+        data = {"source_sha256":sha(self.source), "final_matrix_sha256":outputs["matrix_sha256"],
+                "pattern_sha256":sha(pure), "source_original_confirmed":True, "reviewed_by":"合成测试",
+                "board_lock":lock, "visible_reference":reference,
+                "required_feature_ids":["mark"], "features":[{"id":"mark","status":"passed",
+                 "source_observation":"聊天原图中的金色、白色和留空","result_observation":"逐一可辨",
+                 "source_region":[1,2,6,5],"evidence":{"path":evidence.name,"sha256":sha(evidence)}}]}
+
+        def check():
+            review.write_text(json.dumps(data), encoding="utf-8")
+            return verify(outputs["json"], outputs["csv"], pure, self.source, self.database, review,
+                          strict_original=True, construction_path=chart, font_path=FONT)
+
+        report = check()
+        self.assertEqual(report["status"], "locked_visual_checks_passed")
+        self.assertIn("pixel_master", report["checked_files_sha256"])
+        self.assertNotIn("original", report["checked_files_sha256"])
+        data["visible_reference"] = {"reference":"其他图", "user_message":"继续"}
+        self.assertIn("聊天原图", check()["errors"][0])
+        data["visible_reference"] = reference
+        data["source_original_confirmed"] = False
+        self.assertIn("原图未确认", check()["errors"][0])
+        self.assertEqual(prepare(outputs["json"], self.database, self.out/"boards", "CQ-TEST")["source_access"],
+                         "visible_only")
+
+    def test_approved_artwork_can_arrive_as_bytes_without_saving(self):
+        lock = {"cols": 8, "rows": 8, "board_cols": 8, "board_rows": 8,
+                "bead_mm": 5, "user_message": "按8×8做"}
+        spec = self.out/"lock.json"
+        spec.write_text(json.dumps(lock), encoding="utf-8")
+        buffer = BytesIO()
+        self.image.resize((64,64)).save(buffer, format="PNG")
+        raw = buffer.getvalue()
+        args = ["matrix", "--image", str(self.source), "--database", str(self.database),
+                "--out", str(self.out), "--board-lock", str(spec), "--sampling", "locked",
+                "--approved-artwork", "-", "--allowed-codes", *self.palette]
+        captured = StringIO()
+        with patch("sys.argv", args), patch("sys.stdin", SimpleNamespace(buffer=BytesIO(raw))), redirect_stdout(captured):
+            main()
+        outputs = json.loads(captured.getvalue())
+        provenance = json.loads(Path(outputs["json"]).read_text(encoding="utf-8"))["provenance"]
+        self.assertEqual(provenance["approved_artwork_sha256"], sha(raw))
+        self.assertEqual(outputs["source_access"], "image_bytes")
 
     @unittest.skipUnless(FONT.is_file(),"需要实际中文字体")
     def test_strict_gate_checks_original_and_numbered_png(self):

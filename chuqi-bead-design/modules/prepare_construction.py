@@ -163,7 +163,9 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
             highlight=()):
     matrix, fingerprint, provenance = load_matrix(matrix_path, database)
     board_lock = None
-    if "board_lock" in provenance or (original and provenance.get("pipeline_version") == PIPELINE_VERSION):
+    if "board_lock" in provenance or "visible_reference" in provenance or (
+        original and provenance.get("pipeline_version") in ("6.1", PIPELINE_VERSION)
+    ):
         board_lock = require_board_lock(provenance.get("board_lock"), len(matrix[0]), len(matrix))
         if board_size is not None and tuple(board_size) != (board_lock["board_cols"], board_lock["board_rows"]):
             raise ValueError("分板必须使用已确认的钉板格数和方向")
@@ -197,6 +199,10 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
               "color_layout": review_colors(matrix)}
     if board_lock is not None:
         report["board_lock"] = board_lock
+    if "visible_reference" in provenance:
+        from image_input import require_visible_reference
+        report.update(source_access="visible_only",
+                      visible_reference=require_visible_reference(provenance["visible_reference"]))
     if compare_matrix is not None:
         baseline, baseline_fingerprint, _ = load_matrix(compare_matrix, database)
         report["color_comparison"] = {

@@ -1,17 +1,19 @@
 # 初柒 CHU QI｜拼豆全流程 Skill
 
-账号117148516｜当前版本 V6.1｜仓库按用户要求公开。
+账号117148516｜当前版本 V6.2｜仓库按用户要求公开。
 
 ## 当前使用
 
-- [V6.1 主入口](chuqi-bead-design/SKILL.md)
-- [完整 V6.1 ZIP](初柒_CHUQI_拼豆全流程Skill_V6.1_完整封装.zip)
+- [V6.2 主入口](chuqi-bead-design/SKILL.md)
+- [完整 V6.2 ZIP](初柒_CHUQI_拼豆全流程Skill_V6.2_完整封装.zip)
 - [安装与调用](chuqi-bead-design/安装与调用说明.md)
 - [原创设计调研与访问范围](chuqi-bead-design/references/research-2026-12-08.md)
 - [原创设计执行流程](chuqi-bead-design/references/original-design-workflow.md)
 - [用户沟通方式](chuqi-bead-design/references/user-conversation.md)
 - [四平台执行建议](chuqi-bead-design/references/platform-adaptation.md)
-- [验证记录](chuqi-bead-design/tests/V6.1_验证记录_2026-12-17.md)
+- [验证记录](chuqi-bead-design/tests/V6.2_验证记录_2026-12-18.md)
+
+V6.2 用户确认聊天原图后可直接继续像素制图，保存高清原图作为可选的精确取色方式。文件数据不可得但画面清楚时，采用可见原图的视觉转绘流程和真实色号像素母版，按实际范围核对。见 [直接制图方法](chuqi-bead-design/references/attachment-intake.md#原文件不可下载时直接做)。
 
 V6.1 原创在画原图前锁定钉板格数、图案宽×高和豆规格。像素与施工沿用确认的尺寸。见 [原创规格锁定](chuqi-bead-design/references/locked-original-series.md#先锁定钉板和整图格数)。
 
@@ -51,6 +53,6 @@ V4.5保留的多作者方法学习与参考转译：阅读12位或组创作者�
 
 逐格色号、原图交付、初柒品牌展示、豆好拼纯净导入规则及 MARD 221 原始资料继续保留。H1仍待核对。未实测的平台出图与豆好拼导入不写成通过；本包不提供全网无同款或版权认证。
 
-新任务以 V6.1 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史版本通过 Git 提交记录追溯。
+新任务以 V6.2 主入口为准。新版上传并核验后替换上一版 ZIP，并更新下载链接。历史版本通过 Git 提交记录追溯。
 
 初柒 CHU QI｜账号117148516｜未经授权禁止转载、搬运及商用。

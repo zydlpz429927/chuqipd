@@ -12,10 +12,10 @@ from collections import Counter
 from pathlib import Path
 from PIL import Image, ImageDraw
 from board_spec import check_canvas, require_board_lock
-from image_input import image_argument, open_image, sha256_input
+from image_input import image_argument, open_image, require_visible_reference, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "6.1"
+PIPELINE_VERSION = "6.2"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -269,6 +269,7 @@ def main():
     ap.add_argument("--rows",type=int)
     ap.add_argument("--board-lock",help="已确认的钉板规格JSON；行列可直接沿用锁定值")
     ap.add_argument("--approved-artwork",help="用锁定像素母版施工时提供实际已确认的插画原图")
+    ap.add_argument("--visible-reference",help="只能看到原图时，已确认聊天原图的记录JSON（使用锁定像素母版）")
     ap.add_argument("--out",default="output")
     ap.add_argument("--stem",default="chuqi_pattern")
     ap.add_argument("--fit",choices=("contain","stretch"),default="contain",help="默认等比居中留空；stretch仅用于明确允许拉伸的兼容任务")
@@ -284,6 +285,14 @@ def main():
     ap.add_argument("--corrections",help="可选的人工逐格修补JSON；需基础矩阵指纹、坐标及原色号")
     args=ap.parse_args()
     try:
+        if args.image == "-" and args.approved_artwork == "-":
+            raise ValueError("单个输入流只能传一张图片，另一张使用程序已有的临时文件或路径")
+        if args.visible_reference and (not args.board_lock or args.sampling != "locked" or args.approved_artwork):
+            raise ValueError("可见原图路径需要规格锁定和locked像素母版，且不同时声明原图文件")
+        visible_reference = None
+        if args.visible_reference:
+            visible_reference = require_visible_reference(
+                json.loads(Path(args.visible_reference).read_text(encoding="utf-8-sig")))
         source = image_argument(args.image)
         source_sha, database_sha = sha256_input(source), sha256_input(args.database)
         board_lock = None
@@ -295,13 +304,15 @@ def main():
             if args.fit != "contain":
                 raise ValueError("锁定规格后禁止拉伸")
             if args.sampling == "locked":
-                if not args.approved_artwork:
+                if args.approved_artwork:
+                    artwork = image_argument(args.approved_artwork)
+                elif visible_reference is None:
                     raise ValueError("锁定像素母版前须提供已确认的插画原图")
-                artwork = args.approved_artwork
             else:
                 artwork = source
-            artwork_sha = sha256_input(artwork)
-            check_canvas(artwork, board_lock)
+            if artwork is not None:
+                artwork_sha = sha256_input(artwork)
+                check_canvas(artwork, board_lock)
         if args.approved_artwork and (board_lock is None or args.sampling != "locked"):
             raise ValueError("--approved-artwork 用于带规格锁定的像素母版施工")
         if args.cols is None or args.rows is None or min(args.cols, args.rows) < 1:
@@ -353,7 +364,9 @@ def main():
         ap.error(str(exc))
     provenance={"source_sha256":source_sha,"database_sha256":database_sha,"fit":args.fit,"sampling":args.sampling,"allowed_codes":args.allowed_codes,"max_delta_e00":args.max_delta_e00,"background":background,"quantization_colors":args.quantization_colors,"source_features":features,"pipeline_version":PIPELINE_VERSION,"producer_sha256":sha256_input(__file__)}
     if board_lock is not None:
-        provenance.update(board_lock=board_lock, approved_artwork_sha256=artwork_sha)
+        provenance.update(board_lock=board_lock, approved_artwork_sha256=artwork_sha if artwork is not None else None)
+    if visible_reference is not None:
+        provenance["visible_reference"] = visible_reference
     if uniform_regions is not None:
         provenance["uniform_regions"] = uniform_regions
     mixing = None
@@ -372,7 +385,8 @@ def main():
     if args.construction_font and not needs_pixel_approval:
         from render_construction import render_construction,verify_construction
         construction_path=Path(args.out)/f'{args.stem}_construction_candidate.png'
-        status_label="锁定原图" if args.sampling=="locked" else "复核候选"
+        status_label = "视觉复核候选" if visible_reference else (
+            "锁定原图" if args.sampling == "locked" else "复核候选")
         geometry=render_construction(matrix,construction_path,args.construction_font,args.stem,args.title,status_label=status_label)
         check=verify_construction(matrix,construction_path,geometry,args.construction_font)
         construction={'path':str(construction_path),'geometry':geometry,'check':check}
@@ -381,6 +395,7 @@ def main():
                       "construction":construction,"source_mixing":mixing,"pipeline_version":PIPELINE_VERSION,"pure_pattern":str(pure) if pure else None,
                       "rows":args.rows,"cols":args.cols,"counts":counts,
                       "fit":args.fit,"matrix_sha256":matrix_fingerprint(matrix),
+                      "source_access":"visible_only" if visible_reference is not None else "image_bytes",
                       "visual_detail_status":"not_reviewed","delivery_status":"needs_pixel_approval" if needs_pixel_approval else "technical_preview_only"},
                      ensure_ascii=False,indent=2))
 if __name__=="__main__":
