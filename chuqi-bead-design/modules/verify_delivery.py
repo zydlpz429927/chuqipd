@@ -72,7 +72,7 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             result["outside_scope"].append("聊天原图原始像素和源色色差的自动核对")
             result.update(source_access="visible_only", visible_reference=visible_reference)
         if "board_lock" in provenance or visible_reference is not None or (
-            strict_original and provenance.get("pipeline_version") in ("6.1", PIPELINE_VERSION)
+            strict_original and provenance.get("pipeline_version") in ("6.1", "6.2", PIPELINE_VERSION)
         ):
             board_lock = require_board_lock(provenance.get("board_lock"), cols, rows)
             require(provenance["fit"] == "contain", "锁定规格后禁止拉伸")
@@ -91,7 +91,12 @@ def verify(matrix_path, csv_path, pattern_path, source_path, database_path, revi
             require(matrix_fingerprint(baseline)==fingerprint,f"{sampling}读格结果被改变，不能以人工审阅代替逐格一致")
         if sampling=="palette_vote":
             from source_grounded import source_mixing, uniform_conflicts, voted_matrix, unsupported_cells
-            baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128),uniform_regions=provenance.get('uniform_regions'))
+            baseline=voted_matrix(source_path,database_path,cols,rows,fit=provenance['fit'],allowed_codes=allowed,background=provenance.get('background'),quantization_colors=provenance.get('quantization_colors',128),uniform_regions=provenance.get('uniform_regions'),stroke_policy=provenance.get('stroke_policy'))
+            if provenance.get("stroke_policy") is not None:
+                from stroke_projection import stroke_summary
+                stroke_review = stroke_summary(baseline)
+                require(not stroke_review["conflicts"], "细线抢格或与保护区域冲突，请先修订并复核像素稿")
+                result["stroke_review"] = stroke_review
             conflicts=uniform_conflicts(matrix,baseline)
             require(not conflicts,f"平涂或描边混入其他色号：{conflicts[:3]}")
             conflicts=unsupported_cells(matrix,baseline)

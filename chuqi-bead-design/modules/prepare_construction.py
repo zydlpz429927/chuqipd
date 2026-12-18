@@ -164,7 +164,7 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
     matrix, fingerprint, provenance = load_matrix(matrix_path, database)
     board_lock = None
     if "board_lock" in provenance or "visible_reference" in provenance or (
-        original and provenance.get("pipeline_version") in ("6.1", PIPELINE_VERSION)
+        original and provenance.get("pipeline_version") in ("6.1", "6.2", PIPELINE_VERSION)
     ):
         board_lock = require_board_lock(provenance.get("board_lock"), len(matrix[0]), len(matrix))
         if board_size is not None and tuple(board_size) != (board_lock["board_cols"], board_lock["board_rows"]):
@@ -179,6 +179,10 @@ def prepare(matrix_path, database, output, work_id, *, board_size=None, font=Non
         raise ValueError("单色照拼图需要钉板规格和中文字体")
     if set(highlight) - counts.keys():
         raise ValueError("选择的单色照拼色号必须实际出现在矩阵中")
+    if board_size and provenance.get("stroke_policy"):
+        from stroke_projection import stroke_summary
+        if stroke_summary(matrix)["conflicts"]:
+            raise ValueError("细线抢格尚未解决，请先核对像素稿再分板")
     if board_size and provenance.get("sampling") == 'palette_vote':
         from source_grounded import source_mixing
         if source_mixing(matrix, matrix)['needs_pixel_approval']:

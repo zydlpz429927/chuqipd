@@ -53,7 +53,7 @@ def empty_mask(image, policy=None):
 
 
 def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=None,background=None,
-                 quantization_colors=128,uniform_regions=None):
+                 quantization_colors=128,uniform_regions=None,stroke_policy=None):
     if type(cols) is not int or type(rows) is not int or cols<1 or rows<1:
         raise ValueError("行列数无效")
     if fit not in ("contain","stretch"):raise ValueError("适配模式无效")
@@ -146,6 +146,9 @@ def voted_matrix(image_path,database_path,cols,rows,fit="contain",allowed_codes=
             if code!='EMPTY':cell.update(matched_hex=refs[code]['hex'],validation=refs[code]['validation'])
             line.append(cell)
         matrix.append(line)
+    if stroke_policy is not None:
+        from stroke_projection import project_strokes
+        matrix = project_strokes(source, empty, palette, matrix, stroke_policy, fit)
     return matrix
 
 
@@ -166,9 +169,10 @@ def uniform_conflicts(matrix, baseline):
     conflicts = []
     for y, (actual, expected) in enumerate(zip(matrix, baseline), 1):
         for x, (cell, source_cell) in enumerate(zip(actual, expected), 1):
-            required = source_cell.get('uniform_required_code')
-            if required is not None and cell['code'] != required:
-                conflicts.append({'row': y, 'col': x, 'code': cell['code'], 'expected_code': required})
+            for key in ('uniform_required_code', 'stroke_required_code'):
+                required = source_cell.get(key)
+                if required is not None and cell['code'] != required:
+                    conflicts.append({'row': y, 'col': x, 'code': cell['code'], 'expected_code': required})
     return conflicts
 
 
@@ -179,7 +183,8 @@ def unsupported_cells(matrix,baseline,min_support=0.10):
     for y,(actual,expected) in enumerate(zip(matrix,baseline),1):
         for x,(cell,source_cell) in enumerate(zip(actual,expected),1):
             support=source_cell['source_support'].get(cell['code'],0)
-            if support<min_support:
+            proven_stroke = cell['code'] == source_cell.get('stroke_required_code') and source_cell.get('stroke_source_pixels',0) > 0
+            if support<min_support and not proven_stroke:
                 failures.append({'row':y,'col':x,'code':cell['code'],'source_support':support,'source_winner':source_cell['code']})
     return failures
 

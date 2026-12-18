@@ -1,0 +1,11 @@
+{
+  "regions": [
+    {
+      "name": null,
+      "source_region": null,
+      "seed": null,
+      "max_delta_e00": 5
+    }
+  ],
+  "protected_regions": []
+}

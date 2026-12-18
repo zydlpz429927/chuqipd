@@ -6,7 +6,8 @@ from PIL import Image,ImageDraw
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'modules'))
-from source_grounded import empty_mask,voted_matrix,unsupported_cells,preserve_source_feature
+from source_grounded import empty_mask,voted_matrix,unsupported_cells,preserve_source_feature,uniform_conflicts
+from stroke_projection import stroke_summary
 from render_construction import render_construction,verify_construction
 from image_to_bead_matrix import build_matrix,export,render_pattern_preview,matrix_fingerprint
 from verify_delivery import verify,sha
@@ -99,6 +100,74 @@ class SourceGrounded(unittest.TestCase):
         fixed=preserve_source_feature(base,self.db,(16,16),{'name':'实际红线','source_region':[0,0,4,4],'codes':['R'],'min_support':.12})
         self.assertEqual(fixed[0][0]['code'],'R')
         self.assertTrue(all(fixed[y][0]['code']=='G' for y in range(1,4)))
+
+    def test_hairline_below_ten_percent_preserved_at_same_dimensions(self):
+        image = Image.new("RGB", (240,160), "#FFCC33")
+        ImageDraw.Draw(image).line((10,45,229,45),fill="#111111",width=1)
+        image.save(self.source)
+        old = voted_matrix(self.source,self.db,12,8)
+        self.assertTrue(all(c["code"] == "G" for row in old for c in row))
+        policy = {"regions":[{"name":"极细描边","source_region":[10,44,230,46],"seed":[100,45]}]}
+        new = voted_matrix(self.source,self.db,12,8,stroke_policy=policy)
+        self.assertEqual([c["code"] for c in new[2]], ["B"]*12)
+        self.assertTrue(all(c["code"]=="G" for y,row in enumerate(new) if y!=2 for c in row))
+        self.assertEqual(stroke_summary(new)["restored_cells"],12)
+        self.assertTrue(all(c["source_support"]["B"]<.10 for c in new[2]))
+        self.assertTrue(unsupported_cells(new,old))
+        self.assertFalse(unsupported_cells(new,new))
+        changed = copy.deepcopy(new)
+        changed[2][3]["code"] = "G"
+        self.assertTrue(uniform_conflicts(changed,new))
+        changed[0][0].update(code="B",stroke_source_pixels=99,stroke_required_code="B")
+        self.assertTrue(unsupported_cells(changed,new))
+
+        policy_file = self.dir/"strokes.json"
+        policy_file.write_text(json.dumps(policy),encoding="utf-8")
+        command=[sys.executable,"-X","utf8",str(ROOT/"modules/image_to_bead_matrix.py"),
+                 "--image",str(self.source),"--database",str(self.db),"--cols","12","--rows","8",
+                 "--sampling","palette_vote","--stroke-policy",str(policy_file),"--out",str(self.dir)]
+        rendered=json.loads(subprocess.run(command,capture_output=True,check=True).stdout)
+        matrix, csv_path, preview=map(Path,(rendered["json"],rendered["csv"],rendered["pattern_preview"]))
+        review=self.dir/"review.json"
+        review.write_text(json.dumps({
+            "source_sha256":sha(self.source),"pattern_sha256":sha(preview),
+            "final_matrix_sha256":rendered["matrix_sha256"],"source_original_confirmed":True,
+            "reviewed_by":"合成回归","required_feature_ids":["line"],
+            "features":[{"id":"line","status":"passed","source_region":[10,44,230,46],
+                         "source_observation":"原图一像素细线","result_observation":"目标12格连续色线",
+                         "evidence":{"path":preview.name,"sha256":sha(preview)}}]
+        }),encoding="utf-8")
+        result=verify(matrix,csv_path,preview,self.source,self.db,review)
+        self.assertEqual(result["status"],"scoped_checks_passed")
+        self.assertEqual(result["stroke_review"]["restored_cells"],12)
+
+    def test_diagonal_ink_follows_source_and_preserves_real_gap(self):
+        image = Image.new("RGB",(160,160),"#FFCC33")
+        pen = ImageDraw.Draw(image)
+        pen.line((20,20,79,79),fill="#111111",width=1)
+        pen.line((100,100,139,139),fill="#111111",width=1)
+        image.save(self.source)
+        policy={"regions":[
+            {"name":"第一段","source_region":[20,20,80,80],"seed":[20,20]},
+            {"name":"第二段","source_region":[100,100,140,140],"seed":[100,100]},
+        ]}
+        new=voted_matrix(self.source,self.db,8,8,stroke_policy=policy)
+        self.assertEqual({(y,x) for y,row in enumerate(new) for x,cell in enumerate(row) if cell["code"]=="B"},
+                         {(1,1),(2,2),(3,3),(5,5),(6,6)})
+
+    def test_two_strokes_in_one_cell_flagged_instead_of_overwriting(self):
+        image=Image.new("RGB",(160,80),"#FFCC33")
+        pen=ImageDraw.Draw(image)
+        pen.line((20,23,139,23),fill="#111111",width=1)
+        pen.line((20,28,139,28),fill="#CC0011",width=1)
+        image.save(self.source)
+        policy={"regions":[
+            {"name":"棕线","source_region":[20,23,140,24],"seed":[25,23]},
+            {"name":"红线","source_region":[20,28,140,29],"seed":[25,28]},
+        ]}
+        matrix=voted_matrix(self.source,self.db,8,4,stroke_policy=policy)
+        self.assertEqual(len(stroke_summary(matrix)["conflicts"]),6)
+        self.assertTrue(all(c["code"]=="G" for row in matrix for c in row))
 
     def test_uniform_outline_shares_one_color_across_segments(self):
         colors = json.loads(self.db.read_text(encoding='utf-8'))

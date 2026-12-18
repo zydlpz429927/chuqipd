@@ -17,7 +17,7 @@ def source_box(box, size):
     return tuple(box)
 
 
-def uniform_source_masks(source, empty, palette, policy):
+def uniform_source_masks(source, empty, palette, policy, *, diagonal=False):
     if not isinstance(policy, dict) or not isinstance(policy.get("regions"), list) or not policy["regions"]:
         raise ValueError("统一用色需要至少一个已看过的色块或描边区域")
     exclusions = policy.get("protected_regions", [])
@@ -70,5 +70,19 @@ def uniform_source_masks(source, empty, palette, policy):
             int(not blocked_pixels[col, row] and is_near(patch_pixels[col, row]))
             for row in range(patch.height) for col in range(patch.width)
         ])
-        ImageDraw.floodfill(mask, (x - box[0], y - box[1]), 2)
+        origin = (x - box[0], y - box[1])
+        if diagonal:
+            # Preserve connected diagonal ink strokes without changing the default fill behavior.
+            pixels = mask.load()
+            pending = [origin]
+            pixels[origin] = 2
+            while pending:
+                col, row = pending.pop()
+                for yy in range(max(0, row-1), min(mask.height, row+2)):
+                    for xx in range(max(0, col-1), min(mask.width, col+2)):
+                        if pixels[xx, yy] == 1:
+                            pixels[xx, yy] = 2
+                            pending.append((xx, yy))
+        else:
+            ImageDraw.floodfill(mask, origin, 2)
         yield code, box, mask.point(lambda value: 255 if value == 2 else 0), protected

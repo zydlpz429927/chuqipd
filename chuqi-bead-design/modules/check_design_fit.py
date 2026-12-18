@@ -10,10 +10,52 @@ from PIL import Image
 from board_spec import check_canvas, require_board_lock
 from image_input import image_argument, open_image, sha256_input
 from image_to_bead_matrix import matrix_fingerprint, pattern_pixels
-from mard_color_matcher import load_palette
+from mard_color_matcher import load_palette, nearest_colors
 from prepare_construction import review_geometry
 from review_color_layout import review_colors
-from source_grounded import source_mixing, voted_matrix
+from source_grounded import empty_mask, source_mixing, voted_matrix
+from stroke_projection import stroke_summary
+from uniform_source import source_box
+
+
+def select_stroke_policy(image, palette, features, background):
+    """Use a declared stroke's seed or locate its observed color in its own source region."""
+    if not isinstance(features, list):
+        return None
+    regions = []
+    source = transparent = None
+    available = {entry["code"]:entry for entry in palette}
+    for feature in features:
+        if not isinstance(feature, dict):
+            continue
+        region = {key:feature[key] for key in ("name","source_region","seed","reference_pixel","max_delta_e00") if key in feature}
+        if feature.get("seed") is not None:
+            regions.append(region)
+            continue
+        if feature.get("kind") not in ("line","point"):
+            continue
+        targets = [available[code]["rgb"] for code in feature.get("codes",[]) if code in available]
+        if not targets:
+            continue
+        if source is None:
+            with open_image(image) as raw:
+                source = raw.convert("RGBA")
+            transparent = empty_mask(source,background)
+        left,top,right,bottom = source_box(feature.get("source_region"),source.size)
+        pixels = source.load()
+        empty = transparent.load()
+        def distance(position):
+            rgb = pixels[position][:3]
+            return min(sum((a-b)**2 for a,b in zip(rgb,target)) for target in targets)
+        seed = min(((x,y) for y in range(top,bottom) for x in range(left,right)
+                    if not empty[x,y]),key=distance,default=None)
+        if seed is None:
+            continue
+        match = nearest_colors(pixels[seed][:3],palette,top_n=1)[0]
+        if match["色号"] in feature["codes"] and match["ΔE00"] <= 8:
+            region["seed"] = list(seed)
+            regions.append(region)
+    return {"regions":regions} if regions else None
 
 
 def review_features(matrix, source_size, features, palette):
@@ -74,24 +116,30 @@ def review_features(matrix, source_size, features, palette):
 
 
 def check_design(image, database, lock, features, output, *, allowed_codes=None,
-                 background=None, single_piece=False):
+                 background=None, single_piece=False, stroke_policy=None):
     spec = require_board_lock(lock)
     check_canvas(image, spec)
     source_sha, database_sha = sha256_input(image), sha256_input(database)
     with open_image(image) as source:
         source_size = source.size
-    palette = {entry["code"] for entry in load_palette(database)}
+    palette_entries = load_palette(database)
     if allowed_codes is not None:
-        palette.intersection_update(allowed_codes)
+        palette_entries = [entry for entry in palette_entries if entry["code"] in allowed_codes]
+    palette = {entry["code"] for entry in palette_entries}
+    if stroke_policy is None:
+        stroke_policy = select_stroke_policy(image,palette_entries,features,background)
     matrix = voted_matrix(image, database, spec["cols"], spec["rows"],
-                          allowed_codes=allowed_codes, background=background)
+                          allowed_codes=allowed_codes, background=background, stroke_policy=stroke_policy)
     observed = review_features(matrix, source_size, features, palette | {"EMPTY"})
     mixing = source_mixing(matrix, matrix)
     geometry = review_geometry(matrix)
     layout = review_colors(matrix)
+    strokes = stroke_summary(matrix)
     issues = [f"{item['name']} 留下的色格不足" for item in observed if item["shortfall"]]
     issues.extend(f"{item['name']} 与 {name} 可能黏连"
                   for item in observed for name in item["separation_warnings"])
+    if strokes["conflicts"]:
+        issues.append("细线之间或保护区域出现抢格，请核对具体坐标")
     if geometry["beads"] == 0:
         issues.append("试转没有实体豆格")
     if single_piece and geometry["component_count"] != 1:
@@ -120,8 +168,13 @@ def check_design(image, database, lock, features, output, *, allowed_codes=None,
         "components": geometry["component_count"], "colors": layout["colors"],
         "small_color_patches": len(layout["small_patches"]),
         "different_color_neighbors": layout["different_color_neighbors"],
+        "stroke_review": strokes,
         "visual_detail_status": "not_reviewed",
     }
+    if stroke_policy is not None:
+        policy_file = output/"stroke_policy.json"
+        policy_file.write_text(json.dumps(stroke_policy,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        report["stroke_policy"] = policy_file.name
     (output/"preflight.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     return report
 
@@ -132,15 +185,17 @@ def main():
         parser.add_argument(f"--{name}", required=True)
     parser.add_argument("--allowed-codes", nargs="+")
     parser.add_argument("--background-policy")
+    parser.add_argument("--stroke-policy", help="已观察的细线和色点的原图取样与保护区域")
     parser.add_argument("--single-piece", action="store_true", help="检查单件需要相连的作品")
     args = parser.parse_args()
     try:
         lock = json.loads(Path(args.board_lock).read_text(encoding="utf-8-sig"))
         features = json.loads(Path(args.features).read_text(encoding="utf-8-sig"))
         background = json.loads(Path(args.background_policy).read_text(encoding="utf-8-sig")) if args.background_policy else None
+        stroke_policy = json.loads(Path(args.stroke_policy).read_text(encoding="utf-8-sig")) if args.stroke_policy else None
         report = check_design(image_argument(args.image), args.database, lock, features, args.out,
                               allowed_codes=args.allowed_codes, background=background,
-                              single_piece=args.single_piece)
+                              single_piece=args.single_piece, stroke_policy=stroke_policy)
     except (ValueError, TypeError, KeyError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2))

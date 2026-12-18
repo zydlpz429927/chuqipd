@@ -15,7 +15,7 @@ from board_spec import check_canvas, require_board_lock
 from image_input import image_argument, open_image, require_visible_reference, sha256_input
 from mard_color_matcher import load_palette, nearest_colors
 
-PIPELINE_VERSION = "6.2"
+PIPELINE_VERSION = "6.4"
 
 def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     """Fit the whole artwork without stretching. Sampling is not semantic retouching."""
@@ -53,7 +53,7 @@ def sample_artwork(image_path, cols, rows, fit="contain", sampling="box"):
     canvas.paste(small, ((cols-width)//2, (rows-height)//2))
     return canvas
 
-def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None, background=None, quantization_colors=128, uniform_regions=None):
+def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit="contain", sampling="box", allowed_codes=None, max_delta_e00=None, background=None, quantization_colors=128, uniform_regions=None, stroke_policy=None):
     if type(alpha_threshold) is not int or not 1 <= alpha_threshold <= 255:
         raise ValueError("alpha_threshold必须为1到255的整数")
     if max_delta_e00 is not None and (not math.isfinite(max_delta_e00) or max_delta_e00 < 0):
@@ -62,8 +62,8 @@ def build_matrix(image_path, database_path, cols, rows, alpha_threshold=16, fit=
         if max_delta_e00 is not None:
             raise ValueError("palette_vote是源色分区投票，不提供单格自动色差保证；请实际审阅色板")
         from source_grounded import voted_matrix
-        return voted_matrix(image_path,database_path,cols,rows,fit=fit,allowed_codes=allowed_codes,background=background,quantization_colors=quantization_colors,uniform_regions=uniform_regions)
-    if uniform_regions is not None:
+        return voted_matrix(image_path,database_path,cols,rows,fit=fit,allowed_codes=allowed_codes,background=background,quantization_colors=quantization_colors,uniform_regions=uniform_regions,stroke_policy=stroke_policy)
+    if uniform_regions is not None or stroke_policy is not None:
         raise ValueError("统一用色规则仅用于 palette_vote，锁定稿的颜色直接从母版读取")
     if sampling == "locked" and (not allowed_codes or fit != "contain" or background is not None or max_delta_e00 is not None):
         raise ValueError("locked要求明确的真实色号清单，不允许拉伸、去底或色差替换")
@@ -278,6 +278,7 @@ def main():
     ap.add_argument("--quantization-colors",type=int,default=128,help="palette_vote内部源色分区数，不是最终色号数")
     ap.add_argument("--feature-policy",help="palette_vote可选已观察细节JSON列表；只投影有真实源色支持的细线")
     ap.add_argument("--uniform-policy",help="已核对平涂和描边的近色归并区域 JSON，用于 palette_vote")
+    ap.add_argument("--stroke-policy",help="已观察的极细线条和色点的原图取样与保护区域 JSON")
     ap.add_argument("--construction-font",help="可选实际中文字体文件；同一入口导出并检查逐格编号施工候选")
     ap.add_argument("--title",default="拼豆图纸复核候选")
     ap.add_argument("--allowed-codes",nargs="+",help="仅使用列出的本包真实色号；不含待核对H1")
@@ -322,12 +323,15 @@ def main():
     if args.background_policy and args.sampling!='palette_vote':ap.error('背景策略仅用于palette_vote，其他候选不能静默忽略背景设置')
     if args.uniform_policy and args.sampling != "palette_vote":
         ap.error("统一用色规则仅用于 palette_vote")
+    if args.stroke_policy and args.sampling != "palette_vote":
+        ap.error("细线投影仅用于 palette_vote")
     try:
         background=json.loads(Path(args.background_policy).read_text(encoding="utf-8")) if args.background_policy else None
         uniform_regions=json.loads(Path(args.uniform_policy).read_text(encoding="utf-8")) if args.uniform_policy else None
         if args.uniform_policy and not isinstance(uniform_regions, dict):
             raise ValueError("统一用色规则必须为 JSON 对象")
-        matrix=build_matrix(source,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors,uniform_regions=uniform_regions)
+        stroke_policy=json.loads(Path(args.stroke_policy).read_text(encoding="utf-8-sig")) if args.stroke_policy else None
+        matrix=build_matrix(source,args.database,args.cols,args.rows,fit=args.fit,sampling=args.sampling,allowed_codes=args.allowed_codes,max_delta_e00=args.max_delta_e00,background=background,quantization_colors=args.quantization_colors,uniform_regions=uniform_regions,stroke_policy=stroke_policy)
     except (ValueError,OSError) as exc:ap.error(str(exc))
     baseline = matrix
     if args.corrections:
@@ -351,7 +355,7 @@ def main():
                     raise ValueError('细节投影不可超出锁定色板')
                 matrix=preserve_source_feature(matrix,args.database,source_size,feature,fit=args.fit)
         except (ValueError,KeyError,TypeError) as exc:ap.error(str(exc))
-    if uniform_regions is not None:
+    if uniform_regions is not None or stroke_policy is not None:
         from source_grounded import uniform_conflicts
         conflicts = uniform_conflicts(matrix, baseline)
         if conflicts:
@@ -369,6 +373,11 @@ def main():
         provenance["visible_reference"] = visible_reference
     if uniform_regions is not None:
         provenance["uniform_regions"] = uniform_regions
+    stroke_review = None
+    if stroke_policy is not None:
+        from stroke_projection import stroke_summary
+        provenance["stroke_policy"] = stroke_policy
+        stroke_review = stroke_summary(matrix)
     mixing = None
     if args.sampling == "palette_vote":
         from source_grounded import source_mixing
@@ -382,7 +391,8 @@ def main():
         pattern_pixels(matrix).save(pure)
     construction=None
     needs_pixel_approval = mixing is not None and mixing['needs_pixel_approval']
-    if args.construction_font and not needs_pixel_approval:
+    stroke_conflicts = bool(stroke_review and stroke_review["conflicts"])
+    if args.construction_font and not needs_pixel_approval and not stroke_conflicts:
         from render_construction import render_construction,verify_construction
         construction_path=Path(args.out)/f'{args.stem}_construction_candidate.png'
         status_label = "视觉复核候选" if visible_reference else (
@@ -392,11 +402,11 @@ def main():
         construction={'path':str(construction_path),'geometry':geometry,'check':check}
     print(json.dumps({"csv":str(csvp),"json":str(jsonp),"preview":str(png),
                       "pattern_preview":str(pattern),
-                      "construction":construction,"source_mixing":mixing,"pipeline_version":PIPELINE_VERSION,"pure_pattern":str(pure) if pure else None,
+                      "construction":construction,"source_mixing":mixing,"stroke_review":stroke_review,"pipeline_version":PIPELINE_VERSION,"pure_pattern":str(pure) if pure else None,
                       "rows":args.rows,"cols":args.cols,"counts":counts,
                       "fit":args.fit,"matrix_sha256":matrix_fingerprint(matrix),
                       "source_access":"visible_only" if visible_reference is not None else "image_bytes",
-                      "visual_detail_status":"not_reviewed","delivery_status":"needs_pixel_approval" if needs_pixel_approval else "technical_preview_only"},
+                      "visual_detail_status":"not_reviewed","delivery_status":"needs_stroke_review" if stroke_conflicts else ("needs_pixel_approval" if needs_pixel_approval else "technical_preview_only")},
                      ensure_ascii=False,indent=2))
 if __name__=="__main__":
     main()

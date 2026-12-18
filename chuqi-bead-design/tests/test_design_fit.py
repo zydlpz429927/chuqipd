@@ -60,6 +60,16 @@ class OriginalDesignFit(unittest.TestCase):
         self.assertEqual(record["board_lock"]["cols"],54)
         self.assertEqual(record["visual_detail_status"],"not_reviewed")
 
+    def test_preflight_restores_the_observed_color_point_without_resizing_source(self):
+        self.features[0]["kind"]="point"
+        contents=self.art.read_bytes()
+        record=check_design(self.art,self.database,self.lock(54),self.features,self.root/"fine")
+        self.assertEqual(record["status"],"visual_review_required")
+        self.assertEqual(record["stroke_review"]["restored_cells"],1)
+        self.assertEqual(record["features"][0]["matching_cells"],1)
+        self.assertEqual(self.art.read_bytes(),contents)
+        self.assertTrue((self.root/"fine"/record["stroke_policy"]).is_file())
+
     def test_adjacent_separate_features_flagged_without_claiming_visual_pass(self):
         matrix = [[{"code":"K"},{"code":"K"},{"code":"W"}]]
         features = [

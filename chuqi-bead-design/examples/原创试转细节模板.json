@@ -4,6 +4,8 @@
     "source_region": null,
     "codes": [],
     "min_cells": null,
+    "kind": null,
+    "seed": null,
     "separate_from": []
   }
 ]
